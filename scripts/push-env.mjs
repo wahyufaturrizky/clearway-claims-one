@@ -40,12 +40,14 @@ for (const [name, value] of Object.entries(settings)) {
     console.log(`${name}: ready`);
     continue;
   }
-  const result = spawnSync('npx', ['-y', 'vercel@69.2.0', 'env', 'add', name, 'production', '--force', '--sensitive', '--yes'], {
+  const result = spawnSync('npx', ['-y', 'vercel@69.2.0', 'env', 'add', name, '--environment', 'production', '--force', '--sensitive', '--yes'], {
     input: value, encoding: 'utf8',
   });
   if (result.status !== 0) {
     console.error(`${name}: failed. Check that you are signed in with: npx vercel login`);
+    console.error(result.stderr?.replaceAll(value, '[hidden]'));
     process.exit(1);
   }
   console.log(`${name}: saved`);
 }
+if (!process.argv.includes('--check')) console.log('All settings are on Vercel. They apply from the next deployment.');

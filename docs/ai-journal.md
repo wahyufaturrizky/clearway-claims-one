@@ -48,3 +48,5 @@ The AI advised against a 3D canvas in every component, because it slows the app 
 | Letting the AI send the database password to Vercel | AI declined | It wrote `scripts/push-env.mjs` instead, which I run myself. |
 
 **Found by the final check:** the write-up said claims keep working when Kafka is down, but nobody had tried it. It was then tested by stopping Kafka, submitting claims and starting it again.
+
+**Live site checked:** one claim from submission to settlement on Vercel and Neon, including a refused decision on outdated data. The first request took 18 seconds because the API was starting.

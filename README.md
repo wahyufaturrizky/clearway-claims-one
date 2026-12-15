@@ -2,6 +2,8 @@
 
 Motor and property claims for six APAC markets. Claimants report an incident, answer questions and receive a decision. Claims staff pick up, assess and settle claims, and see workload and outstanding liability.
 
+**Live demo:** https://clearway-claims-one.vercel.app. The first visit after a quiet period takes about 20 seconds while the API starts. The demo is public, so do not enter real data. It runs without Kafka; the local setup includes it.
+
 ## Run it locally
 
 You need Java 21, Maven, Node.js 24.15 or later, and Docker. Ports 4200, 5432, 8080 and 9092 must be free.

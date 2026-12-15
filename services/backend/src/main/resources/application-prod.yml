@@ -3,4 +3,6 @@ spring:
     url: ${DATABASE_URL}
     username: ${DATABASE_USER}
     password: ${DATABASE_PASSWORD}
+    # Each container keeps its own pool, and Neon limits the total.
+    hikari.maximum-pool-size: 5
 app.jwt.secret: ${JWT_SECRET}

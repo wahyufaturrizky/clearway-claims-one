@@ -44,6 +44,18 @@ cd apps/web && npm test
 
 The backend tests start real PostgreSQL and Kafka containers, so Docker must be running.
 
+## Hosted demo
+
+`vercel.json` deploys the web app and the API as one Vercel project, with Neon as the database. Copy `.env.example` to `.env`, fill in the database values, then send them to Vercel and deploy:
+
+```bash
+node scripts/push-env.mjs
+```
+
+```bash
+npx vercel deploy --prod
+```
+
 ## Where things are
 
 | Path | Contents |

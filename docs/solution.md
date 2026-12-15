@@ -71,6 +71,7 @@ stateDiagram-v2
 | The backend owns the API contract | The OpenAPI document is generated from the code, so it cannot drift from it. | The TypeScript types in `core/models.ts` are written by hand. Generating them is a next step. |
 | Polling, not WebSockets | Claims change over hours or days, so a delay of 8 to 15 seconds is fine, and the server stays stateless. | Some requests return nothing new. |
 | Officers send the claim version with every action | Locking alone only catches simultaneous saves. This also refuses a decision based on an outdated screen. | The officer has to reload after a conflict. |
+| Three.js in three places only | Login, the claim type picker and the claim's progress. The last two show real state. It loads separately (about 113 KB compressed) and stops drawing when nothing moves or it is off screen, except for the login and picker scenes, which keep moving while visible. With reduced motion it draws one still frame. | More code to maintain, so each scene is decoration and the page works without it. |
 | Token in session storage | It is simple and ends with the tab. | A script injection could read it. Production should use an identity provider and HTTP-only cookies. |
 | One Angular app with lazy `claimant` and `staff` routes | Shared login and API client, separate screens. Guards only improve navigation; the API enforces access. | Both audiences share a release. |
 | Angular Material | Maintained by the Angular team, with table, sorting, pagination, stepper and date picker. | Default styling looks generic. |

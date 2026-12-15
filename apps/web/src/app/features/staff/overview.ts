@@ -99,7 +99,10 @@ import { ClaimStatus, Exposure, MARKETS, Market, OfficerWorkload, StatusCount } 
     .exposure { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 32px 40px; }
     .total { margin: 2px 0 10px; font: 700 1.55rem/1.2 var(--display); letter-spacing: -0.02em; }
     .bar { display: flex; gap: 2px; height: 12px; margin-bottom: 10px; border-radius: 6px; overflow: hidden; background: var(--line); }
-    .bar i { flex-basis: 0; }
+    .bar i { flex-basis: 0; transition: flex-grow 0.5s; }
+    .track i { transition: width 0.5s; }
+    .bar, .track { animation: grow 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; transform-origin: left; }
+    @keyframes grow { from { transform: scaleX(0); } }
     .warn { color: #7a5200; font-weight: 600; }
     .notice { padding: 12px 16px; border-radius: 10px; background: var(--signal-soft); }
     .scroll { overflow-x: auto; }

@@ -11,10 +11,11 @@ import { ClaimsApi } from '../../core/claims-api';
 import { DayPipe, MoneyPipe, errorMessage } from '../../core/format';
 import { ClaimType, TYPE_LABELS } from '../../core/models';
 import { Icon } from '../../shared/icon';
+import { ModelScene } from '../../shared/scenes/model-scene';
 
 @Component({
   selector: 'app-new-claim',
-  imports: [ReactiveFormsModule, RouterLink, MatStepperModule, MatFormFieldModule, MatInputModule, MatDatepickerModule, MatButtonModule, Icon, DayPipe, MoneyPipe],
+  imports: [ReactiveFormsModule, RouterLink, MatStepperModule, MatFormFieldModule, MatInputModule, MatDatepickerModule, MatButtonModule, Icon, ModelScene, DayPipe, MoneyPipe],
   template: `
     <div class="page">
       <a class="back" routerLink="/my-claims"><app-icon name="back" [size]="18" />My claims</a>
@@ -25,6 +26,7 @@ import { Icon } from '../../shared/icon';
 
         <mat-step [stepControl]="incident" label="What happened">
           <form [formGroup]="incident" class="fields">
+            <div class="model">@defer (on idle) { <app-model-scene [type]="incident.controls.type.value" /> }</div>
             <fieldset>
               <legend>What was damaged?</legend>
               @for (option of options; track option.type) {
@@ -101,6 +103,8 @@ import { Icon } from '../../shared/icon';
     .back { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 14px; font-weight: 550; text-decoration: none; }
     mat-stepper { margin-top: 24px; padding: 12px; }
     .fields { display: grid; gap: 22px; padding: 16px 0 8px; }
+    .model { height: 230px; border-radius: 14px; background: radial-gradient(circle at 50% 40%, #fff, var(--petrol-soft)); overflow: hidden; }
+    app-model-scene { height: 100%; }
     fieldset { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 0; padding: 0; border: 0; }
     legend { margin-bottom: 10px; font-weight: 600; }
     label { position: relative; display: grid; gap: 2px; padding: 20px; border: 2px solid var(--line); border-radius: 14px; cursor: pointer; transition: border-color 0.15s, background 0.15s; }

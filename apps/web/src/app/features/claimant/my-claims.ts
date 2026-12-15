@@ -68,11 +68,13 @@ import { StatusChip } from '../../shared/status-chip';
   styles: `
     .reply { display: flex; align-items: center; gap: 18px; margin-bottom: 20px; padding: 18px 24px; border-radius: var(--radius); background: var(--signal); color: var(--road-deep); text-decoration: none; }
     .reply > span:nth-child(2) { flex: 1; display: grid; }
+    .go app-icon { transition: transform 0.2s; }
+    .reply:hover .go app-icon { transform: translateX(5px); }
     .go { display: flex; align-items: center; gap: 8px; font-weight: 650; white-space: nowrap; }
     .list { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 480px), 1fr)); gap: 20px; }
     .list .empty { grid-column: 1 / -1; }
-    .claim { display: grid; gap: 24px; color: inherit; text-decoration: none; transition: border-color 0.15s, box-shadow 0.15s; }
-    .claim:hover { border-color: var(--petrol); box-shadow: 0 10px 30px -14px #0b354059; }
+    .claim { display: grid; gap: 24px; color: inherit; text-decoration: none; transition: border-color 0.15s, box-shadow 0.2s, transform 0.2s; }
+    .claim:hover { transform: translateY(-3px); border-color: var(--petrol); box-shadow: 0 10px 30px -14px #0b354059; }
     .top { display: flex; align-items: center; gap: 14px; }
     .top div { flex: 1; }
     .type { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 12px; background: var(--petrol-soft); color: var(--petrol); }

@@ -9,6 +9,7 @@ import { AgoPipe, DayPipe, MoneyPipe, errorMessage } from '../../core/format';
 import { ClaimAction, ClaimDetail, HistoryEntry, TYPE_LABELS } from '../../core/models';
 import { ClaimRoute } from '../../shared/claim-route';
 import { Icon } from '../../shared/icon';
+import { JourneyScene } from '../../shared/scenes/journey-scene';
 import { StatusChip } from '../../shared/status-chip';
 import { OfficerActions } from './officer-actions';
 import { ReplyForm } from './reply-form';
@@ -21,7 +22,7 @@ const ACTIONS: Record<ClaimAction, string> = {
 
 @Component({
   selector: 'app-claim-page',
-  imports: [RouterLink, MatButtonModule, ClaimRoute, Icon, StatusChip, OfficerActions, ReplyForm, AgoPipe, DayPipe, MoneyPipe],
+  imports: [RouterLink, MatButtonModule, ClaimRoute, JourneyScene, Icon, StatusChip, OfficerActions, ReplyForm, AgoPipe, DayPipe, MoneyPipe],
   template: `
     <div class="page">
       <a class="back" [routerLink]="isClaimant ? '/my-claims' : '/staff/queue'"><app-icon name="back" [size]="18" />{{ isClaimant ? 'My claims' : 'Claims' }}</a>
@@ -34,7 +35,9 @@ const ACTIONS: Record<ClaimAction, string> = {
           </div>
           <app-status [status]="s.status" [forClaimant]="isClaimant" />
         </div>
-        <section class="card route" aria-label="Progress"><app-claim-route [status]="s.status" [forClaimant]="isClaimant" /></section>
+        <section class="card route" aria-label="Progress">
+          <div class="journey">@defer (on idle) { <app-journey-scene [status]="s.status" /> }</div>
+          <app-claim-route [status]="s.status" [forClaimant]="isClaimant" /></section>
 
         @if (changed()) {
           <div class="changed" role="status">This claim changed while you were looking at it. <button mat-stroked-button (click)="load()">Show latest</button></div>
@@ -100,7 +103,8 @@ const ACTIONS: Record<ClaimAction, string> = {
   `,
   styles: `
     .back { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 14px; font-weight: 550; text-decoration: none; }
-    .route { margin-bottom: 20px; padding: 28px 16px 22px; }
+    .route { margin-bottom: 20px; padding: 0 0 22px; overflow: hidden; }
+    .journey { height: 132px; margin-bottom: 18px; background: linear-gradient(#e4f0f2, #f7fafa); }
     .changed { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; padding: 12px 20px; border-radius: 12px; background: var(--signal-soft); }
     .columns { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 20px; align-items: start; }
     .story { max-width: 65ch; font-size: 1.05rem; white-space: pre-line; overflow-wrap: anywhere; }

@@ -26,6 +26,10 @@ I gave the go-ahead on these proposals:
 | AI proposed a feature branch | overridden | I work on `main`, as I am the only contributor. |
 | AI attribution in commits | overridden | I disclose AI use here instead. |
 
+**Asked:** use Three.js animation for each component, to draw users in.
+
+The AI advised against a 3D canvas in every component, because it slows the app and browsers limit how many can run. It built three scenes and used CSS motion elsewhere. Testing then found a bug in its own code: the car could stall at the first stop when the first frame had no duration.
+
 **Changed from the AI's first plan during the build:**
 
 - Managers were limited to one market. They now see all six, because regional liability is the point of the overview.

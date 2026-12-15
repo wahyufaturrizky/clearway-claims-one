@@ -2,6 +2,19 @@
 
 The backend and both user journeys are built and run locally. See [Not built](#not-built) for what is missing.
 
+## Questions in the brief, answered
+
+| Question | Answer |
+| --- | --- |
+| Core entities | A claim, its claimant and officer, information requests, history and notifications. See [Entities](#entities). |
+| One service or more | One, split into modules. What drives it is that a claim, its history and its event must be saved together. |
+| Synchronous or event-driven | Anything a person waits for is a REST call. What follows from it, such as notifications, is an event. |
+| Two user types, one Angular app | One login and shell, then separate lazy-loaded routes for claimants and staff. Both use the same claim page, which shows each role its own actions. |
+| The contract, and who defines it | REST, defined by the backend and published as OpenAPI. Errors use the standard problem-details format. |
+| Asynchronous processing on both tiers | The backend saves events in an outbox and sends them through Kafka. The frontend checks for changes every 8 to 15 seconds and warns an officer whose claim has changed. |
+| What an officer needs to see | Unassigned claims with the oldest first, their own claims, age, and what is waiting for a claimant. |
+| What the system knows about liability | Reserves, approved but unpaid amounts, and how many open claims have no reserve. See [Exposure](#exposure). |
+
 ## Scope, in build order
 
 1. Claim lifecycle API with rules, persistence and tests
@@ -106,7 +119,7 @@ Outstanding exposure is the approved amount for `APPROVED` claims, plus the rese
 
 The tests cover the places where a mistake would be costly:
 
-- every lifecycle rule
+- the main lifecycle rules
 - the full flow through PostgreSQL and Kafka, including duplicate delivery
 - two officers picking up one claim at the same moment
 - decisions on outdated data

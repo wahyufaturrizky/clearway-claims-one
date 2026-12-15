@@ -6,16 +6,16 @@ Assistant: Claude Code. Decision is one of: accepted, challenged, overridden.
 
 **Asked:** brainstorm the architecture, propose a folder structure and choose between ZardUI and Angular Material. My plan was Vercel for hosting and Neon for the database.
 
-I gave the go-ahead on these proposals:
+I gave the go-ahead on these proposals. The last column is the argument I accepted.
 
-| AI proposal | Decision | My reasoning |
+| AI proposal | Decision | Reasoning |
 | --- | --- | --- |
-| One modular Spring Boot service | accepted | _to complete_ |
-| REST for commands, Kafka with an outbox for follow-up work | accepted | _to complete_ |
-| Angular Material over ZardUI | accepted | _to complete_ |
-| PostgreSQL, hosted on Neon for the demo | accepted | _to complete_ |
-| Run locally first; Vercel hosting is optional | accepted | _to complete_ |
-| Exposure per currency, with unreserved claims counted separately | accepted | _to complete_ |
+| One modular Spring Boot service | accepted | Claims, history and events must be saved together. Separate services would cost time and add failure points without a scaling need. |
+| REST for commands, Kafka with an outbox for follow-up work | accepted | An officer needs an immediate answer. A notification can arrive a second later and must never block a decision. |
+| Angular Material over ZardUI | accepted | I suggested both. Material has the tables, stepper and date picker, and the Angular team maintains it. ZardUI copies its source into the repo, which is more code to defend. |
+| PostgreSQL, hosted on Neon for the demo | accepted | The data is relational, and I have used Neon before. The same database runs locally and hosted. |
+| Run locally first; Vercel hosting is optional | accepted | The brief asks for an application that starts locally, so hosting must not put that at risk. |
+| Exposure per currency, with unreserved claims counted separately | accepted | Adding SGD to IDR gives a meaningless number, and hiding claims without a reserve would understate liability. |
 
 ## 15 December 2026: build
 
@@ -37,3 +37,14 @@ The AI advised against a 3D canvas in every component, because it slows the app 
 - The officer's page was going to refresh itself like the claimant's. That would replace the claim version under a half-written decision and defeat the conflict check, so officers see a "Show latest" message instead.
 
 **Checked by running it:** one claim from submission to settlement in the browser, a decision on outdated data, phone layout, and the Docker image without Kafka.
+
+## 15 December 2026: hosting and final check
+
+**Asked:** push to a private GitHub repository, deploy to Vercel with Neon, and check the work against the brief.
+
+| Topic | Decision | Notes |
+| --- | --- | --- |
+| Hosting the API on Vercel without Kafka | accepted | Vercel stops idle containers, so the outbox calls the notification handler directly. Locally, Kafka is used. |
+| Letting the AI send the database password to Vercel | AI declined | It wrote `scripts/push-env.mjs` instead, which I run myself. |
+
+**Found by the final check:** the write-up said claims keep working when Kafka is down, but nobody had tried it. It was then tested by stopping Kafka, submitting claims and starting it again.

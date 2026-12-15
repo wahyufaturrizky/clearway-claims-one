@@ -1,6 +1,11 @@
 {
   "name": "web",
   "version": "0.0.0",
+  "author": {
+    "name": "Wahyu Fatur Rizky",
+    "url": "https://linkedin.com/in/wahyu-fatur-rizky/",
+    "whatsapp": "https://wa.me/6282274586011"
+  },
   "scripts": {
     "ng": "ng",
     "start": "ng serve",

@@ -6,6 +6,7 @@ import { MatMenuModule } from '@angular/material/menu';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { interval } from 'rxjs';
 import { Assistant } from '../features/assistant/assistant';
+import { Credit } from '../shared/credit';
 import { Icon } from '../shared/icon';
 import { Auth } from './auth';
 import { AgoPipe } from './format';
@@ -13,7 +14,7 @@ import { AppNotification, MARKETS } from './models';
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatMenuModule, MatButtonModule, Assistant, Icon, AgoPipe],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatMenuModule, MatButtonModule, Assistant, Credit, Icon, AgoPipe],
   template: `
     <header>
       <div class="bar">
@@ -50,9 +51,14 @@ import { AppNotification, MARKETS } from './models';
       </div>
     </header>
     <main><router-outlet /></main>
+    <footer><app-credit /></footer>
     @defer (on idle) { <app-assistant /> }
   `,
   styles: `
+    :host { display: flex; flex-direction: column; min-height: 100dvh; }
+    main { flex: 1; }
+    /* Leaves room for the assistant button in the corner. */
+    footer { display: flex; justify-content: flex-end; align-items: center; min-height: 102px; padding: 0 230px 0 24px; }
     header { position: sticky; top: 0; z-index: 10; background: var(--road); color: #fff; }
     .bar { display: flex; align-items: center; gap: 12px; max-width: 1200px; height: 68px; margin: 0 auto; padding: 0 24px; }
     .brand { display: flex; align-items: center; gap: 10px; color: #fff; text-decoration: none; font: 700 1.25rem var(--display); letter-spacing: -0.02em; }
@@ -70,7 +76,7 @@ import { AppNotification, MARKETS } from './models';
     .note.unread { border-left-color: var(--signal); }
     .note span, .note small { color: var(--muted); }
     .none { padding: 16px 20px; color: var(--muted); }
-    @media (max-width: 640px) { .who { display: none; } .bar { padding: 0 16px; gap: 8px; } nav { margin-left: 4px; } nav a { padding: 0 8px; } .brand { font-size: 0; gap: 0; } }
+    @media (max-width: 640px) { footer { justify-content: flex-start; min-height: 88px; padding: 0 88px 0 16px; } .who { display: none; } .bar { padding: 0 16px; gap: 8px; } nav { margin-left: 4px; } nav a { padding: 0 8px; } .brand { font-size: 0; gap: 0; } }
   `,
 })
 export class Shell {

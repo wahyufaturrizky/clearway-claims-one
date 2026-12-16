@@ -8,12 +8,13 @@ import { Router } from '@angular/router';
 import { catchError, of } from 'rxjs';
 import { Auth } from '../../core/auth';
 import { errorMessage } from '../../core/format';
+import { Credit } from '../../shared/credit';
 import { Icon } from '../../shared/icon';
 import { DriveScene } from '../../shared/scenes/drive-scene';
 
 @Component({
   selector: 'app-login',
-  imports: [ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatButtonModule, Icon, DriveScene],
+  imports: [ReactiveFormsModule, MatFormFieldModule, MatInputModule, MatButtonModule, Credit, Icon, DriveScene],
   template: `
     <section class="road">
       <div class="brand"><img src="favicon.svg" alt="" width="34" height="34" />Clearway</div>
@@ -51,6 +52,7 @@ import { DriveScene } from '../../shared/scenes/drive-scene';
           </button>
         }
       </div>
+      <footer><app-credit /></footer>
     </section>
   `,
   styles: `
@@ -70,6 +72,7 @@ import { DriveScene } from '../../shared/scenes/drive-scene';
     .pitch h1 { font-size: clamp(2.4rem, 1.4rem + 3.4vw, 4.2rem); font-weight: 750; line-height: 1; letter-spacing: -0.035em; text-shadow: 0 2px 24px #06212a; }
     .pitch p { margin-top: 18px; font-size: 1.1rem; color: #d5e6e9; text-shadow: 0 1px 12px #06212a; }
     .entry { display: grid; align-content: center; gap: 36px; width: min(100%, 460px); margin: 0 auto; padding: 40px 28px; }
+    footer { text-align: right; }
     form, .demo { display: grid; gap: 14px; }
     form h2 { font-size: 1.9rem; margin-bottom: 6px; }
     .demo { gap: 10px; padding-top: 28px; border-top: 1px solid var(--line); }

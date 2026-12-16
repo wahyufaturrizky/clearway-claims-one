@@ -12,6 +12,9 @@ const PATHS = {
   message: 'M4 5h16v11H10l-4 4v-4H4z',
   alert: 'M12 4L2.5 20h19zM12 10v4M12 17v.5',
   logout: 'M14 4H5v16h9M10 12h11M17 8l4 4-4 4',
+  camera: 'M4 8h4l1.5-3h5L16 8h4v11H4zM12 10a3 3 0 100 6 3 3 0 000-6z',
+  spark: 'M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2zM19 16v4M17 18h4',
+  key: 'M8 10a4 4 0 100 8 4 4 0 000-8zM11 11l8-8M16 6l3 3',
   close: 'M6 6l12 12M18 6L6 18',
 } as const;
 

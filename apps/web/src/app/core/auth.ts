@@ -2,9 +2,10 @@ import { HttpClient, HttpErrorResponse, HttpInterceptorFn } from '@angular/commo
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { CanActivateFn, Router } from '@angular/router';
 import { catchError, tap, throwError } from 'rxjs';
-import { Role, Session } from './models';
+import { CompanySignIn, Role, Session } from './models';
 
 const KEY = 'clearway.session';
+const PENDING = 'clearway.sign-in';
 
 @Injectable({ providedIn: 'root' })
 export class Auth {
@@ -17,12 +18,39 @@ export class Auth {
 
   login(email: string, password: string) {
     return this.http.post<Session>('/api/auth/login', { email, password }).pipe(
-      tap((session) => {
-        // Session storage ends with the tab, which limits how long a token stays on a shared computer.
-        sessionStorage.setItem(KEY, JSON.stringify(session));
-        this.session.set(session);
-      }),
+      tap((session) => this.start(session)),
     );
+  }
+
+  companySignIn() {
+    return this.http.get<CompanySignIn>('/api/auth/sso');
+  }
+
+  /** Leaves for the company's sign-in page. The verifier stays here, so a stolen code is useless on its own. */
+  async goToCompany(provider: CompanySignIn) {
+    const pending = { state: random(), nonce: random(), verifier: random() };
+    sessionStorage.setItem(PENDING, JSON.stringify(pending));
+    const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(pending.verifier));
+    location.assign(`${provider.authorizationEndpoint}?${new URLSearchParams({
+      response_type: 'code', scope: 'openid email profile', client_id: provider.clientId,
+      redirect_uri: provider.redirectUri, state: pending.state, nonce: pending.nonce,
+      code_challenge: encode(new Uint8Array(hash)), code_challenge_method: 'S256',
+    })}`);
+  }
+
+  finishCompanySignIn(code: string | null, state: string | null) {
+    const pending = JSON.parse(sessionStorage.getItem(PENDING) ?? 'null');
+    sessionStorage.removeItem(PENDING);
+    // A different state means this browser did not start the sign-in.
+    if (!code || !pending || pending.state !== state) return throwError(() => new Error('Company sign-in was not completed.'));
+    return this.http.post<Session>('/api/auth/sso', { code, codeVerifier: pending.verifier, nonce: pending.nonce })
+      .pipe(tap((session) => this.start(session)));
+  }
+
+  private start(session: Session) {
+    // Session storage ends with the tab, which limits how long a token stays on a shared computer.
+    sessionStorage.setItem(KEY, JSON.stringify(session));
+    this.session.set(session);
   }
 
   logout() {
@@ -40,6 +68,9 @@ export class Auth {
     }
   }
 }
+
+const encode = (bytes: Uint8Array) => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+const random = () => encode(crypto.getRandomValues(new Uint8Array(32)));
 
 function restore(): Session | null {
   try {

@@ -16,7 +16,7 @@ import { Icon } from '../../shared/icon';
 import { StatusChip } from '../../shared/status-chip';
 
 type View = 'UNASSIGNED' | 'MINE' | 'ANY';
-const OPEN: ClaimStatus[] = ['SUBMITTED', 'UNDER_REVIEW', 'INFO_REQUESTED', 'APPROVED'];
+const OPEN: ClaimStatus[] = ['SUBMITTED', 'UNDER_REVIEW', 'INFO_REQUESTED', 'AWAITING_SIGN_OFF', 'APPROVED'];
 
 @Component({
   selector: 'app-queue',

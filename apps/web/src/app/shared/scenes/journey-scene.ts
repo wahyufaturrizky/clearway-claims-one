@@ -4,7 +4,7 @@ import { ClaimStatus } from '../../core/models';
 import { COLORS, addDaylight, buildCar, buildTree, part } from './models';
 import { Stage, approach, startStage } from './stage';
 
-const STOP: Record<ClaimStatus, number> = { SUBMITTED: 0, UNDER_REVIEW: 1, INFO_REQUESTED: 1, APPROVED: 2, REJECTED: 2, SETTLED: 3 };
+const STOP: Record<ClaimStatus, number> = { SUBMITTED: 0, UNDER_REVIEW: 1, INFO_REQUESTED: 1, AWAITING_SIGN_OFF: 1, APPROVED: 2, REJECTED: 2, SETTLED: 3 };
 const VIEW_HEIGHT = 3.1;
 
 /** Drives a car to the claim's current stop, and on to the next one when the status changes. */

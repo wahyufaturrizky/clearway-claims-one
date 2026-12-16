@@ -3,7 +3,7 @@ import { ClaimStatus } from '../core/models';
 import { Icon } from './icon';
 
 const POSITION: Record<ClaimStatus, number> = {
-  SUBMITTED: 0, UNDER_REVIEW: 1, INFO_REQUESTED: 1, APPROVED: 2, REJECTED: 2, SETTLED: 3,
+  SUBMITTED: 0, UNDER_REVIEW: 1, INFO_REQUESTED: 1, AWAITING_SIGN_OFF: 1, APPROVED: 2, REJECTED: 2, SETTLED: 3,
 };
 
 /** A claim drawn as a road with stops. Used wherever someone asks "where is this claim?" */
@@ -44,7 +44,7 @@ export class ClaimRoute {
   protected readonly finished = computed(() => this.status() === 'SETTLED');
   protected readonly stops = computed(() => {
     const status = this.status();
-    const review = status !== 'INFO_REQUESTED' ? 'In review' : this.forClaimant() ? 'Needs your reply' : 'Waiting for claimant';
+    const review = status === 'AWAITING_SIGN_OFF' ? 'Waiting for manager' : status !== 'INFO_REQUESTED' ? 'In review' : this.forClaimant() ? 'Needs your reply' : 'Waiting for claimant';
     if (status === 'REJECTED') return ['Submitted', review, 'Not approved'];
     return ['Submitted', review, this.position() >= 2 ? 'Approved' : 'Decision', 'Settled'];
   });

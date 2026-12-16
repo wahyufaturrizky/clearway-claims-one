@@ -69,8 +69,8 @@ import { ClaimStatus, Exposure, MARKETS, Market, OfficerWorkload, StatusCount } 
                 @for (o of team(); track o.officerId) {
                   <tr>
                     <td><strong>{{ o.officerName }}</strong><small>{{ markets[o.market] }}</small></td>
-                    <td><div class="load"><span class="track"><i class="r" [style.width.%]="(o.underReview / busiest()) * 100"></i><i class="w" [style.width.%]="(o.waitingForClaimant / busiest()) * 100"></i></span>
-                      <span class="num">{{ o.underReview + o.waitingForClaimant }}</span></div><small>{{ o.underReview }} in review, {{ o.waitingForClaimant }} waiting for claimant</small></td>
+                    <td><div class="load"><span class="track"><i class="r" [style.width.%]="(o.underReview / busiest()) * 100"></i><i class="w" [style.width.%]="((o.waitingForClaimant + o.awaitingSignOff) / busiest()) * 100"></i></span>
+                      <span class="num">{{ open(o) }}</span></div><small>{{ o.underReview }} in review, {{ o.waitingForClaimant }} waiting for claimant{{ o.awaitingSignOff ? ', ' + o.awaitingSignOff + ' with manager' : '' }}</small></td>
                     <td class="right num">{{ o.awaitingSettlement }}</td>
                     <td class="right num">{{ o.oldestOpenSince ? days(o.oldestOpenSince) : '–' }}</td>
                     <td class="right num">{{ o.decidedLast30Days }}</td>
@@ -86,8 +86,8 @@ import { ClaimStatus, Exposure, MARKETS, Market, OfficerWorkload, StatusCount } 
   `,
   styles: `
     .page-head { margin-bottom: 4px; }
-    .lanes { display: grid; grid-template-columns: repeat(4, 1fr); border-radius: var(--radius); background: var(--road); color: #fff; overflow: hidden; }
-    .lanes div { position: relative; display: grid; gap: 2px; padding: 26px 28px; }
+    .lanes { display: grid; grid-template-columns: repeat(5, 1fr); border-radius: var(--radius); background: var(--road); color: #fff; overflow: hidden; }
+    .lanes div { position: relative; display: grid; gap: 2px; padding: 26px 24px; }
     .lanes div + div::before { content: ''; position: absolute; left: 0; top: 22px; bottom: 22px; border-left: 3px dashed #ffffff40; }
     .lanes strong { font: 700 3rem/1 var(--display); letter-spacing: -0.03em; }
     .lanes .attention strong { color: var(--signal); }
@@ -113,7 +113,7 @@ import { ClaimStatus, Exposure, MARKETS, Market, OfficerWorkload, StatusCount } 
     .right { text-align: right; }
     .load { display: flex; align-items: center; gap: 12px; font-weight: 650; }
     .track { display: flex; width: 190px; height: 12px; border-radius: 6px; overflow: hidden; background: #eaf0f1; }
-    @media (max-width: 720px) { .lanes { grid-template-columns: 1fr 1fr; } .lanes div:nth-child(3)::before { display: none; } }
+    @media (max-width: 720px) { .lanes { grid-template-columns: 1fr 1fr; } .lanes div:nth-child(odd)::before { display: none; } }
   `,
 })
 export class Overview {
@@ -130,10 +130,11 @@ export class Overview {
   private readonly workload = httpResource<OfficerWorkload[]>(() => ({ url: '/api/reports/workload', params: this.params() }));
   protected readonly exposure = httpResource<Exposure[]>(() => ({ url: '/api/reports/exposure', params: this.params() }));
 
+  protected readonly open = (o: OfficerWorkload) => o.underReview + o.waitingForClaimant + o.awaitingSignOff;
   protected readonly failed = computed(() => !!(this.status.error() || this.workload.error() || this.exposure.error()));
   protected readonly rows = computed(() => (this.exposure.hasValue() ? this.exposure.value() : []));
   protected readonly team = computed(() => (this.workload.hasValue() ? this.workload.value() : []));
-  protected readonly busiest = computed(() => Math.max(1, ...this.team().map((o) => o.underReview + o.waitingForClaimant)));
+  protected readonly busiest = computed(() => Math.max(1, ...this.team().map(this.open)));
   protected readonly unreserved = computed(() => this.rows().reduce((sum, row) => sum + row.claimsWithoutReserve, 0));
   protected readonly scope = computed(() => {
     const market = this.market();
@@ -146,6 +147,7 @@ export class Overview {
       { label: 'Waiting for an officer', count: count('SUBMITTED'), attention: true },
       { label: 'In review', count: count('UNDER_REVIEW'), attention: false },
       { label: 'Waiting for claimant', count: count('INFO_REQUESTED'), attention: false },
+      { label: 'Waiting for a manager', count: count('AWAITING_SIGN_OFF'), attention: this.isManager },
       { label: 'Approved, to be paid', count: count('APPROVED'), attention: false },
     ];
   });

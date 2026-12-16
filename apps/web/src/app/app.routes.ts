@@ -4,6 +4,7 @@ import { Auth, allow } from './core/auth';
 
 export const routes: Routes = [
   { path: 'login', title: 'Sign in · Clearway', loadComponent: () => import('./features/auth/login').then((m) => m.Login) },
+  { path: 'login/callback', title: 'Signing in · Clearway', loadComponent: () => import('./features/auth/login-callback').then((m) => m.LoginCallback) },
   {
     path: '',
     canActivate: [() => (inject(Auth).user() ? true : inject(Router).parseUrl('/login'))],

@@ -5,6 +5,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatMenuModule } from '@angular/material/menu';
 import { Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { interval } from 'rxjs';
+import { Assistant } from '../features/assistant/assistant';
 import { Icon } from '../shared/icon';
 import { Auth } from './auth';
 import { AgoPipe } from './format';
@@ -12,7 +13,7 @@ import { AppNotification, MARKETS } from './models';
 
 @Component({
   selector: 'app-shell',
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatMenuModule, MatButtonModule, Icon, AgoPipe],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, MatMenuModule, MatButtonModule, Assistant, Icon, AgoPipe],
   template: `
     <header>
       <div class="bar">
@@ -49,6 +50,7 @@ import { AppNotification, MARKETS } from './models';
       </div>
     </header>
     <main><router-outlet /></main>
+    @defer (on idle) { <app-assistant /> }
   `,
   styles: `
     header { position: sticky; top: 0; z-index: 10; background: var(--road); color: #fff; }

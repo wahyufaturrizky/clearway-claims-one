@@ -55,7 +55,7 @@ h3 { font-size: 1rem; font-weight: 650; }
 a { color: var(--petrol); }
 :focus-visible { outline: 3px solid var(--signal); outline-offset: 2px; }
 
-.page { max-width: 1200px; margin: 0 auto; padding: 36px 24px 72px; animation: arrive 0.3s ease-out backwards; }
+.page { max-width: 1200px; margin: 0 auto; padding: 36px 24px 110px; animation: arrive 0.3s ease-out backwards; }
 .page-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 28px; }
 .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; }
 .muted { color: var(--muted); }
@@ -70,7 +70,7 @@ a { color: var(--petrol); }
 .mat-mdc-button-base.big { height: 48px; padding: 0 24px; font-size: 1rem; }
 
 @media (max-width: 640px) {
-  .page { padding: 24px 16px 56px; }
+  .page { padding: 24px 16px 96px; }
   .card { padding: 18px; }
 }
 button:not(:disabled):active { transform: scale(0.98); }

@@ -1,5 +1,6 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, inject } from '@angular/core';
+import { concatMap, from, last } from 'rxjs';
 import { ClaimDetail, ClaimType } from './models';
 
 export interface NewClaim {
@@ -18,8 +19,18 @@ export class ClaimsApi {
   get(id: string) {
     return this.http.get<ClaimDetail>(`/api/claims/${id}`);
   }
-  submit(claim: NewClaim) {
-    return this.http.post<ClaimDetail>('/api/claims', claim);
+  /** Sending the same key again returns the first claim instead of creating another. */
+  submit(claim: NewClaim, key: string) {
+    return this.http.post<ClaimDetail>('/api/claims', claim, { headers: { 'Idempotency-Key': key } });
+  }
+  addPhoto(id: string, file: File) {
+    const body = new FormData();
+    body.append('file', file);
+    return this.http.post<ClaimDetail>(`/api/claims/${id}/photos`, body);
+  }
+  /** One at a time, because every photo changes the claim's version. */
+  addPhotos(id: string, files: File[]) {
+    return from(files).pipe(concatMap((file) => this.addPhoto(id, file)), last());
   }
   provideInformation(id: string, answer: string) {
     return this.http.post<ClaimDetail>(`/api/claims/${id}/information`, { answer });
@@ -38,6 +49,15 @@ export class ClaimsApi {
   }
   reject(id: string, version: number, reason: string) {
     return this.http.post<ClaimDetail>(`/api/claims/${id}/reject`, { version, reason });
+  }
+  assign(id: string, version: number, officerId: string, reason: string) {
+    return this.http.post<ClaimDetail>(`/api/claims/${id}/assign`, { version, officerId, reason });
+  }
+  signOff(id: string, version: number) {
+    return this.http.post<ClaimDetail>(`/api/claims/${id}/sign-off`, { version });
+  }
+  sendBack(id: string, version: number, reason: string) {
+    return this.http.post<ClaimDetail>(`/api/claims/${id}/send-back`, { version, reason });
   }
   settle(id: string, version: number, paymentReference: string) {
     return this.http.post<ClaimDetail>(`/api/claims/${id}/settle`, { version, paymentReference });

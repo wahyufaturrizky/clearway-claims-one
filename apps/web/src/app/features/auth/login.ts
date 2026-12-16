@@ -1,9 +1,11 @@
 import { Component, computed, inject, signal } from '@angular/core';
+import { toSignal } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { Router } from '@angular/router';
+import { catchError, of } from 'rxjs';
 import { Auth } from '../../core/auth';
 import { errorMessage } from '../../core/format';
 import { Icon } from '../../shared/icon';
@@ -34,6 +36,9 @@ import { DriveScene } from '../../shared/scenes/drive-scene';
         <mat-form-field><mat-label>Password</mat-label><input matInput type="password" formControlName="password" autocomplete="current-password" /></mat-form-field>
         @if (error()) { <p class="error" role="alert">{{ error() }}</p> }
         <button mat-flat-button class="big" [disabled]="busy()">{{ busy() ? 'Signing in…' : 'Sign in' }}</button>
+        @if (company(); as c) {
+          @if (c.enabled) { <button mat-stroked-button type="button" class="big" (click)="auth.goToCompany(c)"><app-icon name="key" [size]="18" /> Sign in with {{ c.name }}</button> }
+        }
       </form>
       <div class="demo">
         <h3>Explore with a demo account</h3>
@@ -80,7 +85,8 @@ import { DriveScene } from '../../shared/scenes/drive-scene';
   `,
 })
 export class Login {
-  private readonly auth = inject(Auth);
+  protected readonly auth = inject(Auth);
+  protected readonly company = toSignal(this.auth.companySignIn().pipe(catchError(() => of(null))), { initialValue: null });
   private readonly router = inject(Router);
   protected readonly busy = signal(false);
   protected readonly eager = signal(false);

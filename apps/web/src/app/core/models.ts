@@ -2,10 +2,10 @@
 export type Role = 'CLAIMANT' | 'OFFICER' | 'MANAGER';
 export type Market = 'SG' | 'HK' | 'AU' | 'ID' | 'TH' | 'MY';
 export type ClaimType = 'MOTOR' | 'PROPERTY';
-export type ClaimStatus = 'SUBMITTED' | 'UNDER_REVIEW' | 'INFO_REQUESTED' | 'APPROVED' | 'REJECTED' | 'SETTLED';
+export type ClaimStatus = 'SUBMITTED' | 'UNDER_REVIEW' | 'INFO_REQUESTED' | 'AWAITING_SIGN_OFF' | 'APPROVED' | 'REJECTED' | 'SETTLED';
 export type ClaimAction =
-  | 'SUBMITTED' | 'PICKED_UP' | 'INFO_REQUESTED' | 'INFO_PROVIDED'
-  | 'RESERVE_SET' | 'APPROVED' | 'REJECTED' | 'SETTLED';
+  | 'SUBMITTED' | 'PHOTO_ADDED' | 'PICKED_UP' | 'ASSIGNED' | 'INFO_REQUESTED' | 'INFO_PROVIDED'
+  | 'RESERVE_SET' | 'SIGN_OFF_REQUESTED' | 'SENT_BACK' | 'APPROVED' | 'REJECTED' | 'SETTLED';
 
 export interface User {
   id: string;
@@ -14,6 +14,8 @@ export interface User {
   role: Role;
   market: Market | null;
   currency: string | null;
+  /** The most an officer may approve alone. Null for everyone else. */
+  approvalLimit: number | null;
 }
 
 export interface Session {
@@ -36,6 +38,7 @@ export interface ClaimSummary {
   incidentLocation: string;
   claimedAmount: number;
   reserveAmount: number | null;
+  proposedAmount: number | null;
   approvedAmount: number | null;
   submittedAt: string;
   decidedAt: string | null;
@@ -47,6 +50,17 @@ export interface InformationRequest {
   answer: string | null;
   requestedAt: string;
   answeredAt: string | null;
+}
+
+export interface Photo {
+  id: string;
+  fileName: string;
+  uploadedAt: string;
+}
+
+export interface Officer {
+  id: string;
+  name: string;
 }
 
 export interface HistoryEntry {
@@ -65,6 +79,7 @@ export interface ClaimDetail {
   settledAt: string | null;
   version: number;
   informationRequests: InformationRequest[];
+  photos: Photo[];
   history: HistoryEntry[];
 }
 
@@ -95,6 +110,7 @@ export interface OfficerWorkload {
   market: Market;
   underReview: number;
   waitingForClaimant: number;
+  awaitingSignOff: number;
   awaitingSettlement: number;
   decidedLast30Days: number;
   averageDaysToDecision: number | null;
@@ -111,6 +127,22 @@ export interface Exposure {
   claimsWithoutReserve: number;
 }
 
+export interface CompanySignIn {
+  enabled: boolean;
+  name: string;
+  authorizationEndpoint: string;
+  clientId: string;
+  redirectUri: string;
+}
+
+export interface AssistantAnswer {
+  text: string;
+  outcome: 'MODEL' | 'LOOKUP' | 'READ_ONLY' | 'NOT_FOUND';
+  model: string | null;
+  sources: { guide: string; section: string; text: string }[];
+  lookedUp: string[];
+}
+
 export const MARKETS: Record<Market, string> = {
   SG: 'Singapore', HK: 'Hong Kong', AU: 'Australia', ID: 'Indonesia', TH: 'Thailand', MY: 'Malaysia',
 };
@@ -119,6 +151,7 @@ export const STATUS_LABELS: Record<ClaimStatus, string> = {
   SUBMITTED: 'Submitted',
   UNDER_REVIEW: 'In review',
   INFO_REQUESTED: 'Waiting for claimant',
+  AWAITING_SIGN_OFF: 'Waiting for manager',
   APPROVED: 'Approved',
   REJECTED: 'Not approved',
   SETTLED: 'Settled',

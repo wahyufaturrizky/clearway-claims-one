@@ -6,16 +6,18 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatStepperModule } from '@angular/material/stepper';
 import { Router, RouterLink } from '@angular/router';
+import { catchError, of, switchMap } from 'rxjs';
 import { Auth } from '../../core/auth';
 import { ClaimsApi } from '../../core/claims-api';
 import { DayPipe, MoneyPipe, errorMessage } from '../../core/format';
 import { ClaimType, TYPE_LABELS } from '../../core/models';
 import { Icon } from '../../shared/icon';
+import { PhotoPicker } from '../../shared/photos';
 import { ModelScene } from '../../shared/scenes/model-scene';
 
 @Component({
   selector: 'app-new-claim',
-  imports: [ReactiveFormsModule, RouterLink, MatStepperModule, MatFormFieldModule, MatInputModule, MatDatepickerModule, MatButtonModule, Icon, ModelScene, DayPipe, MoneyPipe],
+  imports: [ReactiveFormsModule, RouterLink, MatStepperModule, MatFormFieldModule, MatInputModule, MatDatepickerModule, MatButtonModule, Icon, ModelScene, PhotoPicker, DayPipe, MoneyPipe],
   template: `
     <div class="page">
       <a class="back" routerLink="/my-claims"><app-icon name="back" [size]="18" />My claims</a>
@@ -55,6 +57,7 @@ import { ModelScene } from '../../shared/scenes/model-scene';
               <mat-hint>What happened, what was damaged and who else was involved.</mat-hint>
               <mat-error>Please write at least 20 characters.</mat-error>
             </mat-form-field>
+            <div><p class="label">Photos (optional)</p><app-photo-picker [(files)]="photos" /></div>
             <div class="actions"><button mat-flat-button matStepperNext class="big">Continue</button></div>
           </form>
         </mat-step>
@@ -85,6 +88,7 @@ import { ModelScene } from '../../shared/scenes/model-scene';
               <div><dt>Date of incident</dt><dd>{{ incident.controls.incidentDate.value ? (incident.controls.incidentDate.value | day) : '' }}</dd></div>
               <div><dt>Location</dt><dd>{{ incident.controls.incidentLocation.value }}</dd></div>
               <div><dt>What happened</dt><dd>{{ incident.controls.description.value }}</dd></div>
+              <div><dt>Photos</dt><dd>{{ photos().length || 'None' }}</dd></div>
               <div><dt>Policy number</dt><dd>{{ cover.controls.policyNumber.value }}</dd></div>
               <div><dt>Estimated cost</dt><dd>{{ cover.controls.claimedAmount.value | money: currency }}</dd></div>
             </dl>
@@ -106,19 +110,20 @@ import { ModelScene } from '../../shared/scenes/model-scene';
     .model { height: 230px; border-radius: 14px; background: radial-gradient(circle at 50% 40%, #fff, var(--petrol-soft)); overflow: hidden; }
     app-model-scene { height: 100%; }
     fieldset { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin: 0; padding: 0; border: 0; }
+    .label { margin-bottom: 10px; font-weight: 600; }
     legend { margin-bottom: 10px; font-weight: 600; }
-    label { position: relative; display: grid; gap: 2px; padding: 20px; border: 2px solid var(--line); border-radius: 14px; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
-    label app-icon { margin-bottom: 10px; color: var(--petrol); }
-    label span { color: var(--muted); font-size: 0.9rem; }
-    label.on { border-color: var(--petrol); background: var(--petrol-soft); }
-    label:has(:focus-visible) { outline: 3px solid var(--signal); outline-offset: 2px; }
-    label input { position: absolute; opacity: 0; }
+    fieldset label { position: relative; display: grid; gap: 2px; padding: 20px; border: 2px solid var(--line); border-radius: 14px; cursor: pointer; transition: border-color 0.15s, background 0.15s; }
+    fieldset label app-icon { margin-bottom: 10px; color: var(--petrol); }
+    fieldset label span { color: var(--muted); font-size: 0.9rem; }
+    fieldset label.on { border-color: var(--petrol); background: var(--petrol-soft); }
+    fieldset label:has(:focus-visible) { outline: 3px solid var(--signal); outline-offset: 2px; }
+    fieldset label input { position: absolute; opacity: 0; }
     .pair { display: grid; grid-template-columns: 1fr 1.6fr; gap: 14px; }
     .actions { display: flex; justify-content: flex-end; gap: 10px; }
     dl div { display: grid; grid-template-columns: 170px 1fr; gap: 16px; padding: 13px 0; border-bottom: 1px solid var(--line); }
     dt { color: var(--muted); }
     dd { font-weight: 550; overflow-wrap: anywhere; }
-    @media (max-width: 640px) { .pair { grid-template-columns: 1fr; } label { padding: 14px; } dl div { grid-template-columns: 1fr; gap: 2px; } }
+    @media (max-width: 640px) { .pair { grid-template-columns: 1fr; } fieldset label { padding: 14px; } dl div { grid-template-columns: 1fr; gap: 2px; } }
   `,
 })
 export class NewClaimPage {
@@ -130,6 +135,9 @@ export class NewClaimPage {
   protected readonly today = new Date();
   protected readonly busy = signal(false);
   protected readonly error = signal('');
+  protected readonly photos = signal<File[]>([]);
+  /** Stays the same while this form is open, so pressing submit again after a timeout is safe. */
+  private readonly submissionKey = crypto.randomUUID();
   protected readonly options = [
     { type: 'MOTOR', icon: 'car', title: 'My vehicle', hint: 'Collision, theft or weather' },
     { type: 'PROPERTY', icon: 'home', title: 'My home or contents', hint: 'Water, fire, theft or storm' },
@@ -161,7 +169,11 @@ export class NewClaimPage {
       claimedAmount: cover.claimedAmount,
       // The calendar day the claimant picked, not that moment converted to UTC.
       incidentDate: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
-    }).subscribe({
+    }, this.submissionKey).pipe(
+      // The claim is safe once it is saved. A photo that fails can be added again on the claim page.
+      switchMap((claim) => (this.photos().length
+        ? this.api.addPhotos(claim.summary.id, this.photos()).pipe(catchError(() => of(claim))) : of(claim))),
+    ).subscribe({
       next: (claim) => this.router.navigate(['/my-claims', claim.summary.id]),
       error: (e) => {
         this.error.set(errorMessage(e));

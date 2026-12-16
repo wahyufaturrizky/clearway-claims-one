@@ -23,6 +23,12 @@ spring:
     host: ${MAIL_HOST:localhost}
     port: ${MAIL_PORT:1025}
 
+# A stable order keeps changes to docs/api/openapi.json readable.
+springdoc:
+  default-produces-media-type: application/json
+  writer-with-order-by-keys: true
+  writer-with-default-pretty-printer: true
+
 server:
   port: ${PORT:8080}
   shutdown: graceful

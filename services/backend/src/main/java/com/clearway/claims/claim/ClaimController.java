@@ -8,6 +8,9 @@ import com.clearway.claims.claim.ClaimViews.ClaimSummary;
 import com.clearway.claims.claim.ClaimViews.OfficerView;
 import com.clearway.claims.identity.CurrentUser;
 import com.clearway.claims.shared.Market;
+import io.swagger.v3.oas.annotations.media.Content;
+import io.swagger.v3.oas.annotations.media.Schema;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -71,6 +74,8 @@ class ClaimController {
     }
 
     @GetMapping("/{id}/photos/{photoId}")
+    @ApiResponse(responseCode = "200", content = @Content(mediaType = "image/*",
+            schema = @Schema(type = "string", format = "binary")))
     ResponseEntity<byte[]> photo(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
             @PathVariable UUID photoId) {
         var photo = service.photo(CurrentUser.from(jwt), id, photoId);

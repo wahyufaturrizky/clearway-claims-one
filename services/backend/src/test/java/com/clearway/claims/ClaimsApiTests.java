@@ -6,6 +6,8 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 
 import java.math.BigDecimal;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
@@ -263,6 +265,23 @@ class ClaimsApiTests {
     void wrongPasswordIsRefused() throws Exception {
         assertThat(call(null, "POST", "/api/auth/login",
                 "{\"email\":\"mei.tan@demo.claims.test\",\"password\":\"wrong\"}").status()).isEqualTo(401);
+    }
+
+    @Test
+    void refusalsUseTheSameErrorFormat() throws Exception {
+        Response signedOut = call(null, "GET", "/api/claims/mine", null);
+        assertThat(signedOut.status()).isEqualTo(401);
+        assertThat(signedOut.body().get("detail").asString()).isEqualTo("Sign in to continue.");
+        Response wrongRole = call(login("daniel.wong"), "GET", "/api/claims", null);
+        assertThat(wrongRole.status()).isEqualTo(403);
+        assertThat(wrongRole.body().get("detail").asString()).isEqualTo("Your role does not allow this.");
+    }
+
+    /** If this fails, the API changed. Export it again as described in docs/api/README.md. */
+    @Test
+    void exportedContractMatchesTheCode() throws Exception {
+        JsonNode exported = json.readTree(Files.readString(Path.of("../../docs/api/openapi.json")));
+        assertThat(ok(null, "GET", "/v3/api-docs", null)).isEqualTo(exported);
     }
 
     private JsonNode ask(String token, String question) throws Exception {

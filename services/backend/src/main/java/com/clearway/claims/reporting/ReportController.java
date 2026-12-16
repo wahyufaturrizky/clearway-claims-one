@@ -26,7 +26,7 @@ class ReportController {
     }
 
     @GetMapping("/status")
-    List<StatusCount> status(@AuthenticationPrincipal Jwt jwt, @RequestParam(required = false) Market market) {
+    List<StatusCount> statusCounts(@AuthenticationPrincipal Jwt jwt, @RequestParam(required = false) Market market) {
         return reports.status(CurrentUser.from(jwt), market);
     }
 

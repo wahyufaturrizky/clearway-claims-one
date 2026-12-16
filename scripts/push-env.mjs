@@ -28,6 +28,8 @@ const settings = {
   // A new secret each time. Anyone signed in has to sign in again.
   JWT_SECRET: randomBytes(48).toString('base64url'),
 };
+// Optional: a hosted model for the assistant.
+for (const name of ['ASSISTANT_URL', 'ASSISTANT_API_KEY', 'ASSISTANT_MODEL']) if (env[name]) settings[name] = env[name];
 
 const missing = Object.entries(settings).filter(([, value]) => !value || value.startsWith('your-')).map(([name]) => name);
 if (missing.length || host.startsWith('your-host')) {

@@ -11,9 +11,6 @@ import tools.jackson.databind.json.JsonMapper;
 @Component
 class ClaimNotifier {
 
-    private record Content(UUID userId, String title, String message) {
-    }
-
     private final JdbcClient jdbc;
     private final JsonMapper json;
 
@@ -24,7 +21,7 @@ class ClaimNotifier {
 
     void handle(String payload) {
         var event = json.readValue(payload, ClaimEvent.class);
-        Content content = contentFor(event);
+        var content = NotificationContent.of(event);
         if (content == null) {
             return;
         }
@@ -34,26 +31,5 @@ class ClaimNotifier {
                 .params(UUID.randomUUID(), event.eventId(), content.userId(), event.claimId(), content.title(),
                         content.message(), Timestamp.from(event.occurredAt()))
                 .update();
-    }
-
-    private static Content contentFor(ClaimEvent event) {
-        UUID claimant = event.claimantId();
-        String ref = event.reference();
-        return switch (event.action()) {
-            case SUBMITTED -> new Content(claimant, "We received your claim",
-                    ref + " is in the queue for a claims officer.");
-            case PICKED_UP -> new Content(claimant, "Your claim is being reviewed",
-                    "A claims officer has started reviewing " + ref + ".");
-            case INFO_REQUESTED -> new Content(claimant, "We need more information",
-                    "Please answer the question on " + ref + " so we can continue.");
-            case INFO_PROVIDED -> new Content(event.officerId(), "The claimant replied",
-                    ref + " is ready for you to continue.");
-            case APPROVED -> new Content(claimant, "Your claim is approved",
-                    "Open " + ref + " to see the approved amount.");
-            case REJECTED -> new Content(claimant, "A decision was made on your claim",
-                    "We could not approve " + ref + ". Open it to see why.");
-            case SETTLED -> new Content(claimant, "Your claim is settled", "Payment for " + ref + " is recorded.");
-            case RESERVE_SET -> null;
-        };
     }
 }

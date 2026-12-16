@@ -5,6 +5,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
+import java.math.BigDecimal;
 import java.util.UUID;
 
 @Entity
@@ -19,17 +20,30 @@ public class AppUser {
     private Role role;
     @Enumerated(EnumType.STRING)
     private Market market;
+    private BigDecimal approvalLimit;
 
     protected AppUser() {
     }
 
-    public AppUser(UUID id, String email, String passwordHash, String fullName, Role role, Market market) {
+    public AppUser(UUID id, String email, String passwordHash, String fullName, Role role, Market market,
+            BigDecimal approvalLimit) {
         this.id = id;
         this.email = email;
         this.passwordHash = passwordHash;
         this.fullName = fullName;
         this.role = role;
         this.market = market;
+        this.approvalLimit = approvalLimit;
+    }
+
+    @Override
+    public boolean equals(Object other) {
+        return other instanceof AppUser user && id.equals(user.getId());
+    }
+
+    @Override
+    public int hashCode() {
+        return id.hashCode();
     }
 
     public UUID getId() {
@@ -50,6 +64,11 @@ public class AppUser {
 
     public Role getRole() {
         return role;
+    }
+
+    /** The most an officer may approve alone, in their market's currency. */
+    public BigDecimal getApprovalLimit() {
+        return approvalLimit;
     }
 
     /** Null for managers, who work across every market. */

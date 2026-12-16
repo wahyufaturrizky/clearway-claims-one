@@ -1,6 +1,7 @@
 package com.clearway.claims.claim;
 
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -14,6 +15,10 @@ interface ClaimRepository extends JpaRepository<Claim, UUID>, JpaSpecificationEx
 
     @Query(value = "SELECT nextval('claim_reference_seq')", nativeQuery = true)
     long nextReferenceNumber();
+
+    Optional<Claim> findByClaimantIdAndSubmissionKey(UUID claimantId, UUID submissionKey);
+
+    Optional<Claim> findByReference(String reference);
 
     @EntityGraph(attributePaths = {"claimant", "officer"})
     List<Claim> findByClaimantIdOrderBySubmittedAtDesc(UUID claimantId);

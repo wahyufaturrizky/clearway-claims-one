@@ -1,0 +1,5 @@
+# Company sign-in against the local Keycloak: docker compose --profile sso up -d
+app.sso:
+  issuer: http://localhost:8081/realms/clearway
+  client-id: clearway-claims
+  name: Clearway staff account

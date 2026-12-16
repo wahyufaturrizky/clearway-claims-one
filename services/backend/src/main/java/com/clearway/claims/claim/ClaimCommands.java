@@ -8,9 +8,10 @@ import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.UUID;
 
 /**
- * Request bodies. Officer commands carry the version the officer was looking at, so a decision made on
+ * Request bodies. Staff commands carry the version the person was looking at, so a decision made on
  * outdated information is refused.
  */
 final class ClaimCommands {
@@ -43,6 +44,15 @@ final class ClaimCommands {
     }
 
     record Reject(@NotNull Long version, @NotBlank @Size(max = 2000) String reason) {
+    }
+
+    record Assign(@NotNull Long version, @NotNull UUID officerId, @NotBlank @Size(max = 500) String reason) {
+    }
+
+    record SignOff(@NotNull Long version) {
+    }
+
+    record SendBack(@NotNull Long version, @NotBlank @Size(max = 2000) String reason) {
     }
 
     record Settle(@NotNull Long version, @NotBlank @Size(max = 80) String paymentReference) {

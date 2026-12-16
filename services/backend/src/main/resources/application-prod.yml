@@ -6,3 +6,11 @@ spring:
     # Each container keeps its own pool, and Neon limits the total.
     hikari.maximum-pool-size: 5
 app.jwt.secret: ${JWT_SECRET}
+# The host's proxy passes on the caller's address, which the login limit needs.
+server.forward-headers-strategy: native
+# There is no Ollama on the host. Set ASSISTANT_URL, ASSISTANT_API_KEY and ASSISTANT_MODEL to use a hosted model.
+app.assistant.models[0].url: ${ASSISTANT_URL:}
+app.assistant.models[0].name: hosted
+app.assistant.models[0].api-key: ${ASSISTANT_API_KEY:}
+app.assistant.models[0].model: ${ASSISTANT_MODEL:}
+app.assistant.embeddings.url: ""

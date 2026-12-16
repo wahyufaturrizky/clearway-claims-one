@@ -60,6 +60,46 @@ class ClaimTest {
     }
 
     @Test
+    void approvalAboveTheLimitNeedsAManager() {
+        var claim = underReview();
+        claim.approve(new BigDecimal("900.01"), "Repair invoice", NOW);
+        assertThat(claim.getStatus()).isEqualTo(ClaimStatus.AWAITING_SIGN_OFF);
+        assertThat(claim.getApprovedAmount()).isNull();
+        assertThatThrownBy(() -> claim.settle("PAY-1", NOW)).isInstanceOf(ConflictException.class);
+
+        claim.sendBack();
+        assertThat(claim.getStatus()).isEqualTo(ClaimStatus.UNDER_REVIEW);
+        claim.approve(new BigDecimal("950"), "Repair invoice", NOW);
+        claim.signOff(NOW);
+        assertThat(claim.getStatus()).isEqualTo(ClaimStatus.APPROVED);
+        assertThat(claim.getApprovedAmount()).isEqualByComparingTo("950");
+    }
+
+    @Test
+    void canOnlyBeAssignedToAnotherOfficerInItsMarket() {
+        var claim = underReview();
+        assertThatThrownBy(() -> claim.assignTo(officer)).isInstanceOf(InvalidRequestException.class);
+        assertThatThrownBy(() -> claim.assignTo(claimant)).isInstanceOf(InvalidRequestException.class);
+        assertThatThrownBy(() -> claim.assignTo(new AppUser(UUID.randomUUID(), "", "", "", Role.OFFICER, Market.HK,
+                BigDecimal.ZERO))).isInstanceOf(InvalidRequestException.class);
+        var colleague = user(Role.OFFICER);
+        claim.assignTo(colleague);
+        assertThat(claim.getOfficer()).isEqualTo(colleague);
+    }
+
+    @Test
+    void photosAreLimitedAndStopAtTheDecision() {
+        var claim = underReview();
+        for (int i = 0; i < Claim.MAX_PHOTOS; i++) {
+            claim.addPhoto();
+        }
+        assertThatThrownBy(claim::addPhoto).isInstanceOf(ConflictException.class);
+        var decided = underReview();
+        decided.reject("Not covered", NOW);
+        assertThatThrownBy(decided::addPhoto).isInstanceOf(ConflictException.class);
+    }
+
+    @Test
     void incidentDateIsCheckedInTheClaimantsTimeZone() {
         assertThat(claim(LocalDate.of(2026, 12, 15)).getStatus()).isEqualTo(ClaimStatus.SUBMITTED);
         assertThatThrownBy(() -> claim(LocalDate.of(2026, 12, 16))).isInstanceOf(InvalidRequestException.class);
@@ -73,10 +113,11 @@ class ClaimTest {
 
     private Claim claim(LocalDate incidentDate) {
         return new Claim("CLM-1", claimant, ClaimType.MOTOR, "P-1", incidentDate, "Singapore",
-                "Rear-ended at a junction", new BigDecimal("1000.00"), NOW);
+                "Rear-ended at a junction", new BigDecimal("1000.00"), null, NOW);
     }
 
     private static AppUser user(Role role) {
-        return new AppUser(UUID.randomUUID(), role + "@test", "", role.name(), role, Market.SG);
+        return new AppUser(UUID.randomUUID(), role + "@test", "", role.name(), role, Market.SG,
+                new BigDecimal("900"));
     }
 }

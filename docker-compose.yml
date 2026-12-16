@@ -14,5 +14,16 @@ services:
   kafka:
     image: apache/kafka:4.1.0
     ports: ["9092:9092"]
+  # Catches every email the app sends. Read them at http://localhost:8025.
+  mailpit:
+    image: axllent/mailpit:v1.27
+    ports: ["1025:1025", "8025:8025"]
+  # Optional company sign-in: docker compose --profile sso up -d
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.3
+    profiles: [sso]
+    command: start-dev --import-realm
+    ports: ["8081:8080"]
+    volumes: ["./infra/keycloak:/opt/keycloak/data/import:ro"]
 volumes:
   postgres-data:

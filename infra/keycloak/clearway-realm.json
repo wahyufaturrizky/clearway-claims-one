@@ -1,0 +1,33 @@
+{
+  "realm": "clearway",
+  "displayName": "Clearway staff",
+  "enabled": true,
+  "clients": [
+    {
+      "clientId": "clearway-claims",
+      "publicClient": true,
+      "standardFlowEnabled": true,
+      "directAccessGrantsEnabled": false,
+      "redirectUris": ["http://localhost:4200/login/callback"],
+      "webOrigins": [],
+      "attributes": { "pkce.code.challenge.method": "S256" }
+    }
+  ],
+  "users": [
+    {
+      "username": "mei.tan", "email": "mei.tan@demo.claims.test", "emailVerified": true, "enabled": true,
+      "firstName": "Mei", "lastName": "Tan",
+      "credentials": [{ "type": "password", "value": "demo1234", "temporary": false }]
+    },
+    {
+      "username": "grace.lim", "email": "grace.lim@demo.claims.test", "emailVerified": true, "enabled": true,
+      "firstName": "Grace", "lastName": "Lim",
+      "credentials": [{ "type": "password", "value": "demo1234", "temporary": false }]
+    },
+    {
+      "username": "outsider", "email": "outsider@demo.claims.test", "emailVerified": true, "enabled": true,
+      "firstName": "Not", "lastName": "Invited",
+      "credentials": [{ "type": "password", "value": "demo1234", "temporary": false }]
+    }
+  ]
+}

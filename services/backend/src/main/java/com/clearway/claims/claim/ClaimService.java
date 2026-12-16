@@ -3,9 +3,12 @@ package com.clearway.claims.claim;
 import com.clearway.claims.claim.ClaimViews.ClaimDetail;
 import com.clearway.claims.claim.ClaimViews.ClaimPage;
 import com.clearway.claims.claim.ClaimViews.ClaimSummary;
+import com.clearway.claims.claim.ClaimViews.OfficerView;
 import com.clearway.claims.identity.AppUserRepository;
 import com.clearway.claims.identity.CurrentUser;
+import com.clearway.claims.identity.Role;
 import com.clearway.claims.shared.ConflictException;
+import com.clearway.claims.shared.InvalidRequestException;
 import com.clearway.claims.shared.Market;
 import com.clearway.claims.shared.NotFoundException;
 import com.clearway.claims.shared.Outbox;
@@ -13,6 +16,7 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.Year;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.function.BiConsumer;
 import org.springframework.data.domain.PageRequest;
@@ -36,27 +40,34 @@ class ClaimService {
     private final ClaimRepository claims;
     private final ClaimHistoryRepository history;
     private final AppUserRepository users;
+    private final PhotoStore photos;
     private final Outbox outbox;
     private final JsonMapper json;
     private final Clock clock = Clock.systemUTC();
 
-    ClaimService(ClaimRepository claims, ClaimHistoryRepository history, AppUserRepository users, Outbox outbox,
-            JsonMapper json) {
+    ClaimService(ClaimRepository claims, ClaimHistoryRepository history, AppUserRepository users, PhotoStore photos,
+            Outbox outbox, JsonMapper json) {
         this.claims = claims;
         this.history = history;
         this.users = users;
+        this.photos = photos;
         this.outbox = outbox;
         this.json = json;
     }
 
     @Transactional
-    ClaimDetail submit(CurrentUser user, ClaimCommands.SubmitClaim command) {
+    ClaimDetail submit(CurrentUser user, ClaimCommands.SubmitClaim command, UUID submissionKey) {
+        var earlier = submissionKey == null ? Optional.<Claim>empty()
+                : claims.findByClaimantIdAndSubmissionKey(user.id(), submissionKey);
+        if (earlier.isPresent()) {
+            return detail(earlier.get(), user);
+        }
         Instant now = clock.instant();
         var claimant = users.getReferenceById(user.id());
         String reference = "CLM-%d-%06d".formatted(Year.now(clock).getValue(), claims.nextReferenceNumber());
         var claim = claims.saveAndFlush(new Claim(reference, claimant, command.type(),
                 command.policyNumber().trim(), command.incidentDate(), command.incidentLocation().trim(),
-                command.description().trim(), command.claimedAmount(), now));
+                command.description().trim(), command.claimedAmount(), submissionKey, now));
         return record(claim, user, ClaimAction.SUBMITTED, null, now);
     }
 
@@ -69,6 +80,12 @@ class ClaimService {
     @Transactional(readOnly = true)
     ClaimDetail get(CurrentUser user, UUID id) {
         return detail(findVisible(user, id), user);
+    }
+
+    @Transactional(readOnly = true)
+    Optional<ClaimDetail> findByReference(CurrentUser user, String reference) {
+        return claims.findByReference(reference).filter(claim -> isVisible(claim, user))
+                .map(claim -> detail(claim, user));
     }
 
     @Transactional(readOnly = true)
@@ -132,8 +149,61 @@ class ClaimService {
 
     @Transactional
     ClaimDetail approve(CurrentUser user, UUID id, ClaimCommands.Approve command) {
-        return decide(user, id, command.version(), ClaimAction.APPROVED, command.note(),
-                (claim, now) -> claim.approve(command.amount(), command.note(), now));
+        Instant now = clock.instant();
+        var claim = findAssigned(user, id, command.version());
+        claim.approve(command.amount(), command.note(), now);
+        boolean needsSignOff = claim.getStatus() == ClaimStatus.AWAITING_SIGN_OFF;
+        return save(claim, user, needsSignOff ? ClaimAction.SIGN_OFF_REQUESTED : ClaimAction.APPROVED,
+                needsSignOff ? command.amount().toPlainString() : command.note(), now);
+    }
+
+    @Transactional
+    ClaimDetail signOff(CurrentUser user, UUID id, ClaimCommands.SignOff command) {
+        Instant now = clock.instant();
+        var claim = findVisible(user, id);
+        requireVersion(claim, command.version());
+        claim.signOff(now);
+        return save(claim, user, ClaimAction.APPROVED, claim.getDecisionNote(), now);
+    }
+
+    @Transactional
+    ClaimDetail sendBack(CurrentUser user, UUID id, ClaimCommands.SendBack command) {
+        var claim = findVisible(user, id);
+        requireVersion(claim, command.version());
+        claim.sendBack();
+        return save(claim, user, ClaimAction.SENT_BACK, command.reason(), clock.instant());
+    }
+
+    @Transactional
+    ClaimDetail assign(CurrentUser user, UUID id, ClaimCommands.Assign command) {
+        var claim = findVisible(user, id);
+        requireVersion(claim, command.version());
+        var officer = users.findById(command.officerId())
+                .orElseThrow(() -> new InvalidRequestException("Choose a claims officer from the claim's market."));
+        claim.assignTo(officer);
+        return save(claim, user, ClaimAction.ASSIGNED, "To " + officer.getFullName() + ". " + command.reason(),
+                clock.instant());
+    }
+
+    @Transactional(readOnly = true)
+    List<OfficerView> officers(Market market) {
+        return users.findByRoleAndMarketOrderByFullName(Role.OFFICER, market).stream()
+                .map(officer -> new OfficerView(officer.getId(), officer.getFullName())).toList();
+    }
+
+    @Transactional
+    ClaimDetail addPhoto(CurrentUser user, UUID id, String fileName, byte[] content) {
+        Instant now = clock.instant();
+        var claim = findVisible(user, id);
+        claim.addPhoto();
+        photos.save(id, fileName, content, now);
+        return save(claim, user, ClaimAction.PHOTO_ADDED, null, now);
+    }
+
+    @Transactional(readOnly = true)
+    PhotoStore.Photo photo(CurrentUser user, UUID id, UUID photoId) {
+        findVisible(user, id);
+        return photos.find(id, photoId);
     }
 
     @Transactional
@@ -152,13 +222,18 @@ class ClaimService {
     private ClaimDetail decide(CurrentUser user, UUID id, long version, ClaimAction action, String detail,
             BiConsumer<Claim, Instant> change) {
         Instant now = clock.instant();
+        var claim = findAssigned(user, id, version);
+        change.accept(claim, now);
+        return save(claim, user, action, detail, now);
+    }
+
+    private Claim findAssigned(CurrentUser user, UUID id, long version) {
         var claim = findVisible(user, id);
         if (claim.getOfficer() == null || !claim.getOfficer().getId().equals(user.id())) {
             throw new ConflictException("Only the assigned officer can update this claim.");
         }
         requireVersion(claim, version);
-        change.accept(claim, now);
-        return save(claim, user, action, detail, now);
+        return claim;
     }
 
     private static void requireVersion(Claim claim, long version) {
@@ -174,7 +249,7 @@ class ClaimService {
     /** History and the outgoing event commit together with the claim itself. */
     private ClaimDetail record(Claim claim, CurrentUser user, ClaimAction action, String detail, Instant now) {
         history.saveAndFlush(new ClaimHistory(claim.getId(), action, user.name(), detail, now));
-        if (!action.isInternal()) {
+        if (action.isPublished()) {
             var event = new ClaimEvent(UUID.randomUUID(), action, claim.getId(), claim.getReference(),
                     claim.getClaimant().getId(), claim.getOfficer() == null ? null : claim.getOfficer().getId(),
                     now);
@@ -184,14 +259,18 @@ class ClaimService {
     }
 
     private ClaimDetail detail(Claim claim, CurrentUser user) {
-        return ClaimDetail.of(claim, history.findByClaimIdOrderByOccurredAt(claim.getId()), user.isClaimant());
+        return ClaimDetail.of(claim, photos.list(claim.getId()),
+                history.findByClaimIdOrderByOccurredAt(claim.getId()), user.isClaimant());
     }
 
     /** Claims outside the user's reach look exactly like claims that do not exist. */
     private Claim findVisible(CurrentUser user, UUID id) {
-        return claims.findById(id)
-                .filter(claim -> user.isClaimant() ? claim.getClaimant().getId().equals(user.id())
-                        : user.canSeeMarket(claim.getMarket()))
+        return claims.findById(id).filter(claim -> isVisible(claim, user))
                 .orElseThrow(() -> new NotFoundException("Claim not found."));
+    }
+
+    private static boolean isVisible(Claim claim, CurrentUser user) {
+        return user.isClaimant() ? claim.getClaimant().getId().equals(user.id())
+                : user.canSeeMarket(claim.getMarket());
     }
 }

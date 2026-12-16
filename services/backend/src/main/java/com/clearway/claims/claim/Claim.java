@@ -1,6 +1,7 @@
 package com.clearway.claims.claim;
 
 import com.clearway.claims.identity.AppUser;
+import com.clearway.claims.identity.Role;
 import com.clearway.claims.shared.ConflictException;
 import com.clearway.claims.shared.InvalidRequestException;
 import com.clearway.claims.shared.Market;
@@ -26,6 +27,8 @@ import java.util.UUID;
 @Entity
 class Claim {
 
+    static final int MAX_PHOTOS = 6;
+
     @Id
     @GeneratedValue
     private UUID id;
@@ -47,7 +50,10 @@ class Claim {
     private String description;
     private BigDecimal claimedAmount;
     private BigDecimal reserveAmount;
+    private BigDecimal proposedAmount;
     private BigDecimal approvedAmount;
+    private int photoCount;
+    private UUID submissionKey;
     private String decisionNote;
     private String paymentReference;
     private Instant submittedAt;
@@ -63,7 +69,7 @@ class Claim {
     }
 
     Claim(String reference, AppUser claimant, ClaimType type, String policyNumber, LocalDate incidentDate,
-            String incidentLocation, String description, BigDecimal claimedAmount, Instant now) {
+            String incidentLocation, String description, BigDecimal claimedAmount, UUID submissionKey, Instant now) {
         this.market = claimant.getMarket();
         if (incidentDate.isAfter(LocalDate.ofInstant(now, market.zone()))) {
             throw new InvalidRequestException("The incident date cannot be in the future.");
@@ -77,6 +83,7 @@ class Claim {
         this.incidentLocation = incidentLocation;
         this.description = description;
         this.claimedAmount = claimedAmount;
+        this.submissionKey = submissionKey;
         this.status = ClaimStatus.SUBMITTED;
         this.submittedAt = now;
     }
@@ -85,6 +92,34 @@ class Claim {
         requireStatus(ClaimStatus.SUBMITTED, "This claim has already been picked up.");
         this.officer = byOfficer;
         this.status = ClaimStatus.UNDER_REVIEW;
+    }
+
+    /** A manager gives the claim to an officer, whether or not somebody already has it. */
+    void assignTo(AppUser newOfficer) {
+        if (isClosed()) {
+            throw new ConflictException("A closed claim cannot be reassigned.");
+        }
+        if (newOfficer.getRole() != Role.OFFICER || newOfficer.getMarket() != market) {
+            throw new InvalidRequestException("Choose a claims officer from the claim's market.");
+        }
+        if (newOfficer.equals(officer)) {
+            throw new InvalidRequestException("This officer already has the claim.");
+        }
+        this.officer = newOfficer;
+        if (status == ClaimStatus.SUBMITTED) {
+            this.status = ClaimStatus.UNDER_REVIEW;
+        }
+    }
+
+    /** Counting photos here also raises the version, so an officer cannot decide without seeing new evidence. */
+    void addPhoto() {
+        if (decidedAt != null) {
+            throw new ConflictException("Photos cannot be added after a decision.");
+        }
+        if (photoCount >= MAX_PHOTOS) {
+            throw new ConflictException("A claim can have at most " + MAX_PHOTOS + " photos.");
+        }
+        photoCount++;
     }
 
     void requestInformation(String question, Instant now) {
@@ -102,21 +137,51 @@ class Claim {
     }
 
     void setReserve(BigDecimal amount) {
-        if (status != ClaimStatus.UNDER_REVIEW && status != ClaimStatus.INFO_REQUESTED) {
+        if (status != ClaimStatus.UNDER_REVIEW
+                && status != ClaimStatus.INFO_REQUESTED) {
             throw new ConflictException("A reserve can only be set while the claim is being assessed.");
         }
         this.reserveAmount = amount;
     }
 
+    /** Approves the claim, or asks a manager to sign off when the amount is above the officer's own limit. */
     void approve(BigDecimal amount, String note, Instant now) {
         requireUnderReview();
         if (amount.compareTo(claimedAmount) > 0) {
             throw new InvalidRequestException("The approved amount cannot exceed the claimed amount.");
         }
-        this.approvedAmount = amount;
         this.decisionNote = note;
+        if (amount.compareTo(officer.getApprovalLimit()) > 0) {
+            this.proposedAmount = amount;
+            this.status = ClaimStatus.AWAITING_SIGN_OFF;
+            return;
+        }
+        this.approvedAmount = amount;
         this.decidedAt = now;
         this.status = ClaimStatus.APPROVED;
+    }
+
+    void signOff(Instant now) {
+        requireAwaitingSignOff();
+        this.approvedAmount = proposedAmount;
+        this.proposedAmount = null;
+        this.decidedAt = now;
+        this.status = ClaimStatus.APPROVED;
+    }
+
+    void sendBack() {
+        requireAwaitingSignOff();
+        this.proposedAmount = null;
+        this.decisionNote = null;
+        this.status = ClaimStatus.UNDER_REVIEW;
+    }
+
+    private void requireAwaitingSignOff() {
+        requireStatus(ClaimStatus.AWAITING_SIGN_OFF, "This claim is not waiting for a manager.");
+    }
+
+    private boolean isClosed() {
+        return status == ClaimStatus.REJECTED || status == ClaimStatus.SETTLED;
     }
 
     void reject(String reason, Instant now) {
@@ -197,6 +262,10 @@ class Claim {
 
     BigDecimal getReserveAmount() {
         return reserveAmount;
+    }
+
+    BigDecimal getProposedAmount() {
+        return proposedAmount;
     }
 
     BigDecimal getApprovedAmount() {

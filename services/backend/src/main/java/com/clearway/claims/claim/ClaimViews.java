@@ -16,18 +16,31 @@ final class ClaimViews {
 
     record ClaimSummary(UUID id, String reference, ClaimType type, ClaimStatus status, Market market,
             String currency, String claimantName, UUID officerId, String officerName, LocalDate incidentDate,
-            String incidentLocation, BigDecimal claimedAmount, BigDecimal reserveAmount, BigDecimal approvedAmount,
-            Instant submittedAt, Instant decidedAt) {
+            String incidentLocation, BigDecimal claimedAmount, BigDecimal reserveAmount, BigDecimal proposedAmount,
+            BigDecimal approvedAmount, Instant submittedAt, Instant decidedAt) {
 
         static ClaimSummary of(Claim claim, boolean forClaimant) {
             var officer = claim.getOfficer();
-            return new ClaimSummary(claim.getId(), claim.getReference(), claim.getType(), claim.getStatus(),
+            return new ClaimSummary(claim.getId(), claim.getReference(), claim.getType(),
+                    forClaimant ? statusForClaimant(claim.getStatus()) : claim.getStatus(),
                     claim.getMarket(), claim.getCurrency(), claim.getClaimant().getFullName(),
                     officer == null ? null : officer.getId(), officer == null ? null : officer.getFullName(),
                     claim.getIncidentDate(), claim.getIncidentLocation(), claim.getClaimedAmount(),
-                    forClaimant ? null : claim.getReserveAmount(), claim.getApprovedAmount(),
+                    forClaimant ? null : claim.getReserveAmount(),
+                    forClaimant ? null : claim.getProposedAmount(), claim.getApprovedAmount(),
                     claim.getSubmittedAt(), claim.getDecidedAt());
         }
+    }
+
+    /** To a claimant, waiting for a manager is still "in review". The proposed amount is not a promise. */
+    private static ClaimStatus statusForClaimant(ClaimStatus status) {
+        return status == ClaimStatus.AWAITING_SIGN_OFF ? ClaimStatus.UNDER_REVIEW : status;
+    }
+
+    record PhotoView(UUID id, String fileName, Instant uploadedAt) {
+    }
+
+    record OfficerView(UUID id, String name) {
     }
 
     record InformationRequestView(UUID id, String question, String answer, Instant requestedAt,
@@ -39,14 +52,17 @@ final class ClaimViews {
 
     record ClaimDetail(ClaimSummary summary, String policyNumber, String description, String decisionNote,
             String paymentReference, Instant settledAt, long version,
-            List<InformationRequestView> informationRequests, List<HistoryEntry> history) {
+            List<InformationRequestView> informationRequests, List<PhotoView> photos, List<HistoryEntry> history) {
 
-        static ClaimDetail of(Claim claim, List<ClaimHistory> history, boolean forClaimant) {
+        static ClaimDetail of(Claim claim, List<PhotoView> photos, List<ClaimHistory> history,
+                boolean forClaimant) {
+            String note = forClaimant && claim.getDecidedAt() == null ? null : claim.getDecisionNote();
             return new ClaimDetail(ClaimSummary.of(claim, forClaimant), claim.getPolicyNumber(),
-                    claim.getDescription(), claim.getDecisionNote(), claim.getPaymentReference(),
+                    claim.getDescription(), note, claim.getPaymentReference(),
                     claim.getSettledAt(), claim.getVersion(),
                     claim.getInformationRequests().stream().map(r -> new InformationRequestView(r.getId(),
                             r.getQuestion(), r.getAnswer(), r.getRequestedAt(), r.getAnsweredAt())).toList(),
+                    photos,
                     history.stream().filter(h -> !forClaimant || !h.getAction().isInternal())
                             .map(h -> new HistoryEntry(h.getAction(), h.getActorName(), h.getDetail(),
                                     h.getOccurredAt())).toList());

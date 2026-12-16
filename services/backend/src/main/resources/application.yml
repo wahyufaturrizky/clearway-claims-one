@@ -1,5 +1,9 @@
 spring:
   application.name: claims-backend
+  # Vercel accepts at most 4.5 MB per request.
+  servlet.multipart:
+    max-file-size: 3MB
+    max-request-size: 4MB
   datasource:
     url: ${DATABASE_URL:jdbc:postgresql://localhost:5432/claims}
     username: ${DATABASE_USER:claims}
@@ -15,12 +19,18 @@ spring:
     consumer:
       group-id: claims-notifications
       auto-offset-reset: earliest
+  mail:
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
 
 server:
   port: ${PORT:8080}
   shutdown: graceful
 
-management.endpoints.web.exposure.include: health
+management:
+  endpoints.web.exposure.include: health,prometheus
+  # Claims must keep working when email is down, so email does not decide whether the service is healthy.
+  health.mail.enabled: false
 
 app:
   jwt:
@@ -32,3 +42,30 @@ app:
     mode: ${MESSAGING_MODE:kafka}
     topic: claims.claim-events.v1
     relay-interval: 1s
+  mail:
+    # Emails need Kafka. Locally they land in Mailpit at http://localhost:8025.
+    enabled: ${MAIL_ENABLED:true}
+    from: claims@clearway.test
+    link: ${APP_URL:http://localhost:4200}
+  sso:
+    # Any OpenID Connect provider. Empty means company sign-in is off. See application-sso.yml.
+    issuer: ${SSO_ISSUER:}
+    client-id: ${SSO_CLIENT_ID:}
+    client-secret: ${SSO_CLIENT_SECRET:}
+    redirect-uri: ${SSO_REDIRECT_URI:http://localhost:4200/login/callback}
+    name: ${SSO_NAME:company account}
+  assistant:
+    # Tried in order. Any server that speaks the OpenAI request format works. An empty URL switches an entry off.
+    # With none reachable, the assistant quotes the guides and reads claims data directly.
+    models:
+      - name: local
+        url: ${ASSISTANT_LOCAL_URL:http://localhost:11434/v1}
+        model: ${ASSISTANT_LOCAL_MODEL:qwen2.5:7b}
+      - name: hosted
+        url: ${ASSISTANT_URL:}
+        api-key: ${ASSISTANT_API_KEY:}
+        model: ${ASSISTANT_MODEL:}
+    embeddings:
+      name: embeddings
+      url: ${ASSISTANT_LOCAL_URL:http://localhost:11434/v1}
+      model: nomic-embed-text

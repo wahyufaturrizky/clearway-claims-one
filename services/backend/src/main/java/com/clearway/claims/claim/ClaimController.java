@@ -5,14 +5,21 @@ import com.clearway.claims.claim.ClaimService.QueueFilter;
 import com.clearway.claims.claim.ClaimViews.ClaimDetail;
 import com.clearway.claims.claim.ClaimViews.ClaimPage;
 import com.clearway.claims.claim.ClaimViews.ClaimSummary;
+import com.clearway.claims.claim.ClaimViews.OfficerView;
 import com.clearway.claims.identity.CurrentUser;
 import com.clearway.claims.shared.Market;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
+import java.io.IOException;
+import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.oauth2.jwt.Jwt;
@@ -21,10 +28,13 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
 @RestController
 @RequestMapping("/api/claims")
@@ -39,8 +49,60 @@ class ClaimController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("hasRole('CLAIMANT')")
-    ClaimDetail submit(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ClaimCommands.SubmitClaim command) {
-        return service.submit(CurrentUser.from(jwt), command);
+    ClaimDetail submit(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody ClaimCommands.SubmitClaim command,
+            @RequestHeader(name = "Idempotency-Key", required = false) UUID submissionKey) {
+        var user = CurrentUser.from(jwt);
+        try {
+            return service.submit(user, command, submissionKey);
+        } catch (DataIntegrityViolationException e) {
+            if (submissionKey == null) {
+                throw e;
+            }
+            // Two copies of one request arrived together. The other one won, so return its claim.
+            return service.submit(user, command, submissionKey);
+        }
+    }
+
+    @PostMapping(path = "/{id}/photos", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasRole('CLAIMANT')")
+    ClaimDetail addPhoto(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id, @RequestPart MultipartFile file)
+            throws IOException {
+        return service.addPhoto(CurrentUser.from(jwt), id, file.getOriginalFilename(), file.getBytes());
+    }
+
+    @GetMapping("/{id}/photos/{photoId}")
+    ResponseEntity<byte[]> photo(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+            @PathVariable UUID photoId) {
+        var photo = service.photo(CurrentUser.from(jwt), id, photoId);
+        return ResponseEntity.ok().contentType(MediaType.parseMediaType(photo.contentType()))
+                .cacheControl(CacheControl.maxAge(Duration.ofHours(1)).cachePrivate()).body(photo.content());
+    }
+
+    @GetMapping("/officers")
+    @PreAuthorize("hasRole('MANAGER')")
+    List<OfficerView> officers(@RequestParam Market market) {
+        return service.officers(market);
+    }
+
+    @PostMapping("/{id}/assign")
+    @PreAuthorize("hasRole('MANAGER')")
+    ClaimDetail assign(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+            @Valid @RequestBody ClaimCommands.Assign command) {
+        return service.assign(CurrentUser.from(jwt), id, command);
+    }
+
+    @PostMapping("/{id}/sign-off")
+    @PreAuthorize("hasRole('MANAGER')")
+    ClaimDetail signOff(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+            @Valid @RequestBody ClaimCommands.SignOff command) {
+        return service.signOff(CurrentUser.from(jwt), id, command);
+    }
+
+    @PostMapping("/{id}/send-back")
+    @PreAuthorize("hasRole('MANAGER')")
+    ClaimDetail sendBack(@AuthenticationPrincipal Jwt jwt, @PathVariable UUID id,
+            @Valid @RequestBody ClaimCommands.SendBack command) {
+        return service.sendBack(CurrentUser.from(jwt), id, command);
     }
 
     @GetMapping("/mine")

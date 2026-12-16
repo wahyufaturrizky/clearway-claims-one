@@ -181,6 +181,8 @@ The sign-in page then shows **Sign in with Clearway staff account**. Use `mei.ta
 
 ## Try this
 
+[`docs/walkthrough.md`](docs/walkthrough.md) gives the expected result of each step. With the app running, `node scripts/walkthrough.mjs` checks them all.
+
 1. As **Daniel Wong**, report an incident and add a photo.
 2. As **Mei Tan**, pick it up, set a reserve and ask a question.
 3. As Daniel, open the notification and answer.
@@ -227,6 +229,10 @@ npx vercel deploy --prod
 | [`services/backend`](services/backend/src/main/java/com/clearway/claims) | Spring Boot API: `claim`, `identity`, `notification`, `reporting`, `assistant`, `shared` |
 | [`apps/web`](apps/web/src/app) | Angular app for claimants and staff |
 | [`docs/solution.md`](docs/solution.md) | Assumptions, decisions with their costs, and next steps |
+| [`docs/walkthrough.md`](docs/walkthrough.md) | The "Try this" steps with expected results, by hand or by script |
+| [`docs/api`](docs/api/README.md) | The API contract as an OpenAPI file, with error examples |
+| [`services/backend/src/test`](services/backend/src/test/java/com/clearway/claims) | Lifecycle, concurrent pick-up, duplicate events, access and liability tests |
+| [`db/migration`](services/backend/src/main/resources/db/migration) | Flyway migrations |
 | [`docs/ai-journal.md`](docs/ai-journal.md) | How AI was used, and what was challenged |
 | [`docs/evals.md`](docs/evals.md) | Latest assistant evaluation |
 

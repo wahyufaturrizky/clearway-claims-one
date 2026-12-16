@@ -136,3 +136,40 @@ The AI was running 40 to 50 test questions, which took about 4 minutes each time
 2. **Ask it to check its own claims.** Scenario 7 found an untested promise in a finished document.
 3. **Ask why.** Scenario 9 showed what the tests were for, and that they had already done their job.
 4. **Say when enough is enough.** It will keep improving things past the point that matters.
+
+## Evidence for each entry
+
+Added on 16 December 2026 after the first review. The entries above are unchanged.
+
+Prompt times come from the Claude Code session log, and commit times from `git log`. All are Jakarta time (UTC+7). Entries 1 to 9 come from one session that ran over both days. Its ID starts with `9aa6161e`.
+
+| Entry | My prompt | What else the log shows | Commits |
+| --- | --- | --- | --- |
+| 1 | 15 Dec, 10:00:53 | Go-ahead at 10:03:47 | [`32a8e64`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/32a8e64) |
+| 2 | 15 Dec, 10:00:53 | Same prompt and go-ahead as entry 1 | [`b601f7e`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/b601f7e) |
+| 3 | 15 Dec, 10:03:47 | Applied from the first commit on | [`32a8e64`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/32a8e64) |
+| 4 | 15 Dec, 10:13:13 | Backend then committed straight to `main` | [`cc1504a`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/cc1504a), [`cd99c33`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/cd99c33), [`b9503c8`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/b9503c8), [`5ef9d51`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/5ef9d51), [`ce8d066`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/ce8d066) |
+| 5 | 15 Dec, 10:33:05 | AI objected at 10:33:38, found the stuck car at 10:37:38 | [`b1a86b8`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/b1a86b8) |
+| 6 | 15 Dec, 10:46:17 and 10:51:55 | AI declined to send the password at 10:45:52 and again at 10:50:19 | [`6695ee4`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/6695ee4), [`1e47b89`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/1e47b89), [`0fa1fdd`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/0fa1fdd) |
+| 7 | 15 Dec, 10:51:55 | Kafka outage tested at 10:52:51 | [`02d5373`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/02d5373) |
+| Changed while building | No prompt, the AI changed its own plan | Managers, API types, officer's page | [`5ef9d51`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/5ef9d51), [`b601f7e`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/b601f7e), [`d51bf9f`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/d51bf9f) |
+| 8 | 16 Dec, 09:19:52 | Server error found by a test at 09:30:34 | [`a4e1d9d`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/a4e1d9d), [`499d920`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/499d920) |
+| 9 | 16 Dec, 09:45:24 and 09:46:47 | 12-question run finished at 09:57:03 | [`a4e1d9d`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/a4e1d9d), [`665d788`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/665d788) |
+
+**How to read the commits:** work was committed at milestones, not line by line. That is why groups of commits share one time, such as five at 10:20:02 on 15 December. They are split by topic and do not show the minutes spent on each.
+
+The journal itself was first written as tables during the work, and rewritten as scenarios in [`f4cec49`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/f4cec49). The earlier versions are in the history:
+
+```bash
+git log -p --follow -- docs/ai-journal.md
+```
+
+### After the review
+
+A later session, which starts with `d3cac752`, began on 16 December at 16:09:18.
+
+> **I asked:** "Got an update from the users. Based on that, please send a new full-source submission", with the review's list of improvements.
+
+**What the AI found:** the write-up said every error uses the problem-details format. That was not true for `401` and `403`, which came back with an empty body. The generated API document also left out errors, roles and sign-in.
+
+**What it changed:** both refusals now use the same format as the rest, with a test. The exported contract has its own test, so it cannot fall behind the code. It is the same lesson as in entry 7: a claim in the document needs a test behind it.

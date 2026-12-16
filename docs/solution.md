@@ -10,7 +10,7 @@ The backend and both user journeys are built and run locally. See [Not built](#n
 | One service or more | One, split into modules. What drives it is that a claim, its history and its event must be saved together. |
 | Synchronous or event-driven | Anything a person waits for is a REST call. What follows from it, such as notifications, is an event. |
 | Two user types, one Angular app | One login and shell, then separate lazy-loaded routes for claimants and staff. Both use the same claim page, which shows each role its own actions. |
-| The contract, and who defines it | REST, defined by the backend and published as OpenAPI. Errors use the standard problem-details format. |
+| The contract, and who defines it | REST, defined by the backend and published as OpenAPI. Errors use the standard problem-details format. See [the contract and error examples](api/README.md). |
 | Asynchronous processing on both tiers | The backend saves events in an outbox and sends them through Kafka. The frontend checks for changes every 8 to 15 seconds and warns an officer whose claim has changed. |
 | What an officer needs to see | Unassigned claims with the oldest first, their own claims, age, and what is waiting for a claimant. |
 | What the system knows about liability | Reserves, approved but unpaid amounts, and how many open claims have no reserve. See [Exposure](#exposure). |
@@ -61,6 +61,33 @@ A manager can assign or reassign a claim at any step before it is closed. A clai
 - **ClaimHistory**: who changed what and when; written in the same transaction as the change
 - **OutboxEvent**: event waiting to be published
 - **Notification**: message for a user; stores the source event ID so a redelivered event is ignored
+
+### Markets, currencies and the manager's view
+
+There is no separate market or currency table. Six fixed markets are an enum, [`Market`](../services/backend/src/main/java/com/clearway/claims/shared/Market.java), and each one carries its currency and time zone.
+
+| Market | Currency | Time zone | Officer's approval limit (example) |
+| --- | --- | --- | --- |
+| `SG` Singapore | SGD | Asia/Singapore | 10,000 |
+| `HK` Hong Kong | HKD | Asia/Hong_Kong | 60,000 |
+| `AU` Australia | AUD | Australia/Sydney | 10,000 |
+| `ID` Indonesia | IDR | Asia/Jakarta | 100,000,000 |
+| `TH` Thailand | THB | Asia/Bangkok | 250,000 |
+| `MY` Malaysia | MYR | Asia/Kuala_Lumpur | 30,000 |
+
+How that reaches the entities:
+
+| Entity | Field | Rule |
+| --- | --- | --- |
+| **User** | `market` | Required for claimants and officers. Empty for managers, which is what gives them every market. A database check enforces the first part. |
+| **User** | `approval_limit` | Has no currency of its own. It is in the currency of the officer's market, the only market they can act in. |
+| **Claim** | `market`, `currency` | Copied from the claimant's market at submission and never changed. The claimed, reserve, proposed and approved amounts are all in this currency. |
+
+One rule decides who sees what: if the user has a market, it is used and any market they ask for is ignored. If not, the user is a manager, and the market they ask for is an optional filter. The claims list and all three reports follow it.
+
+So the manager's cross-market view is a query and not an entity. `GET /api/reports/exposure` groups open claims by market and currency and returns one row for each, so a manager gets six rows and an officer gets one. There is deliberately no regional total, because adding SGD to IDR means nothing without a rate. If the business wants one, I would add a table of dated exchange rates owned by Finance, convert when reading, and label the result as an estimate with its rate date. Claims would not change.
+
+`managerSeesEveryMarketInItsOwnCurrency` in [`ClaimsApiTests`](../services/backend/src/test/java/com/clearway/claims/ClaimsApiTests.java) covers this.
 
 ## Decisions
 
@@ -137,6 +164,7 @@ The tests cover the places where a mistake would be costly:
 - approval limits, sign-off and reassignment
 - photos, checked by content and visible only to people who can see the claim
 - one claim from several copies of the same submission
+- the exported API contract, which must match the code
 - the assistant: access by role, made-up figures and model failover
 - which actions staff are offered on screen
 
@@ -151,6 +179,8 @@ The demo accounts are part of this setup. Remove `classpath:db/demo` from `sprin
 ## Time and shortcuts
 
 Going by the first prompt and the last commit of each day, the work took about two hours: one on 15 December for the platform, and 45 minutes on 16 December for photos, sign-off, company sign-in and the assistant.
+
+After the first review, a later session on 16 December added the exported API contract, the scripted walkthrough, the market and currency notes, and the references in the journal.
 
 The shortcuts this led to:
 

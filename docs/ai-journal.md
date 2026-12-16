@@ -1,74 +1,138 @@
 # AI working journal
 
-Assistant: Claude Code. Decision is one of: accepted, challenged, overridden. "AI's choice" marks what the AI decided while building.
+How I built this with Claude Code, as scenarios from the actual sessions. Quotes are my own prompts, shortened and with spelling corrected. The AI's side is summarised.
 
-## 15 December 2026: planning
+The AI wrote most of the code. My part was to set the direction, approve or reject proposals, question the process and ask for checks.
 
-**Asked:** brainstorm the architecture, propose a folder structure and choose between ZardUI and Angular Material. My plan was Vercel for hosting and Neon for the database.
+## At a glance
 
-I gave the go-ahead on these proposals. The last column is the argument I accepted.
-
-| AI proposal | Decision | Reasoning |
+| # | Scenario | Decision |
 | --- | --- | --- |
-| One modular Spring Boot service | accepted | Claims, history and events must be saved together. Separate services would cost time and add failure points without a scaling need. |
-| REST for commands, Kafka with an outbox for follow-up work | accepted | An officer needs an immediate answer. A notification can arrive a second later and must never block a decision. |
-| Angular Material over ZardUI | accepted | I suggested both. Material has the tables, stepper and date picker, and the Angular team maintains it. ZardUI copies its source into the repo, which is more code to defend. |
-| PostgreSQL, hosted on Neon for the demo | accepted | The data is relational, and I have used Neon before. The same database runs locally and hosted. |
-| Run locally first; Vercel hosting is optional | accepted | The brief asks for an application that starts locally, so hosting must not put that at risk. |
-| Exposure per currency, with unreserved claims counted separately | accepted | Adding SGD to IDR gives a meaningless number, and hiding claims without a reserve would understate liability. |
+| 1 | [Structure before code](#1-structure-before-code) | Accepted |
+| 2 | [ZardUI or Angular Material](#2-zardui-or-angular-material) | Accepted |
+| 3 | [AI attribution in Git](#3-ai-attribution-in-git) | Overrode, with one correction from the AI |
+| 4 | [Branch or main](#4-branch-or-main) | Overrode |
+| 5 | [3D in every component](#5-3d-in-every-component) | AI challenged me, I accepted |
+| 6 | [Hosting and the database password](#6-hosting-and-the-database-password) | Accepted a different way |
+| 7 | ["Check it 100%"](#7-check-it-100) | I challenged the result |
+| 8 | [Finishing the "Not built" list](#8-finishing-the-not-built-list) | Set the scope |
+| 9 | [How much to test the AI assistant](#9-how-much-to-test-the-ai-assistant) | Challenged and cut |
 
-## 15 December 2026: build
+## 15 December 2026
 
-**Asked:** build the backend first, then a UI that makes a strong first impression.
+### 1. Structure before code
 
-| Topic | Decision | Notes |
-| --- | --- | --- |
-| AI proposed a feature branch | overridden | I work on `main`, as I am the only contributor. |
-| AI attribution in commits | overridden | I disclose AI use here instead. |
+> **I asked:** "I need brainstorming and structure folder first, based on this requirement. If you have a recommendation for the folder structure, feel free to modify it."
 
-**Asked:** use Three.js animation for each component, to draw users in.
+**The AI proposed:**
 
-The AI advised against a 3D canvas in every component, because it slows the app and browsers limit how many can run. It built three scenes and used CSS motion elsewhere. Testing then found a bug in its own code: the car could stall at the first stop when the first frame had no duration.
+| Proposal | Why I accepted it |
+| --- | --- |
+| One Spring Boot service, split into modules | A claim, its history and its event must be saved together. Several services would add failure points without a scaling need. |
+| REST for what people wait for, Kafka for what follows | An officer needs an answer now. A notification can arrive a second later and must never block a decision. |
+| PostgreSQL, hosted on Neon for the demo | The data is relational, and I have used Neon before. |
+| Run locally first, hosting as a bonus | The brief asks for an application that starts locally. |
+| Liability per currency, with unreserved claims counted separately | Adding SGD to IDR gives a meaningless number, and hiding claims without a reserve would understate what is owed. |
 
-**Changed from the AI's first plan during the build:**
+**Decision: accepted.** I said "Yes, start backend".
 
-- Managers were limited to one market. They now see all six, because regional liability is the point of the overview.
-- The TypeScript client was going to be generated from OpenAPI. The generator did not support the project's TypeScript version, so the types are written by hand.
-- The officer's page was going to refresh itself like the claimant's. That would replace the claim version under a half-written decision and defeat the conflict check, so officers see a "Show latest" message instead.
+**Result:** [`32a8e64`](../../../commit/32a8e64) holds the structure and design, before any application code.
 
-**Checked by running it:** one claim from submission to settlement in the browser, a decision on outdated data, phone layout, and the Docker image without Kafka.
+### 2. ZardUI or Angular Material
 
-## 15 December 2026: hosting and final check
+> **I asked:** "Which do you think is better, ZardUI or Angular Material?"
 
-**Asked:** push to a private GitHub repository, deploy to Vercel with Neon, and check the work against the brief.
+**The AI proposed** Angular Material. It already has the table, pages, stepper and date picker that claims screens need. ZardUI looks more modern but copies its source into the repository.
 
-| Topic | Decision | Notes |
-| --- | --- | --- |
-| Hosting the API on Vercel without Kafka | accepted | Vercel stops idle containers, so the outbox calls the notification handler directly. Locally, Kafka is used. |
-| Letting the AI send the database password to Vercel | AI declined | It wrote `scripts/push-env.mjs` instead, which I run myself. |
+**Decision: accepted.** I sign off every line I submit, so less copied code is better. The cost is a more generic look, which the custom theme makes up for.
 
-**Found by the final check:** the write-up said claims keep working when Kafka is down, but nobody had tried it. It was then tested by stopping Kafka, submitting claims and starting it again.
+### 3. AI attribution in Git
 
-**Live site checked:** one claim from submission to settlement on Vercel and Neon, including a refused decision on outdated data. The first request took 18 seconds because the API was starting.
+> **I asked:** "Make sure there's no trace from AI on commits, or if I'm wrong please let me know."
 
-## 16 December 2026: remaining features and the assistant
+**The AI answered** that clean commit messages are fine, but the brief requires this journal to be committed, so the journal had to stay.
 
-**Asked:** build what was still listed as missing, add an AI chat button as a proof of concept, and document the repository like a senior engineer would.
+**Decision: overrode** the AI tool's default of adding itself to commits, **and accepted its correction.** AI use is disclosed here, in full, and not in each commit.
 
-| Topic | Decision | Notes |
-| --- | --- | --- |
-| Photos, approval limits, reassignment, company sign-in, email, safe retries | accepted | They were the top of my own "Not built" list. |
-| Policy checks and payment | AI's choice | They belong to systems that do not exist here. A pretend version would prove nothing. |
-| Photos in PostgreSQL instead of object storage | AI's choice | Nothing extra to run for a demo. The cost is written down. |
-| Ollama for the assistant | my choice | It is free and keeps claims data on the machine. |
-| About 50 evaluation questions | overridden | Too much for a proof of concept, so I had it cut to 12. |
+### 4. Branch or main
 
-**Found by testing the AI's own work:**
+**The AI proposed** a separate feature branch.
 
-- Asking the assistant about somebody else's claim caused a server error instead of a polite refusal.
-- The new email consumer read old Kafka events and would have emailed people about past claims.
-- The model made up claim references, and answered "approve this claim" as if it could. Better instructions were not enough, so code now decides both.
-- On new questions, an early version got 6 of 10 right after scoring 27 of 30 on the first set. The 12 that remain are a smoke test and include questions used for tuning.
-- "What should I pick up next?" named the wrong claim, because the model compared dates badly. The code now works out the oldest claim, and the model only words the answer.
+> **I answered:** "Using main branch is fine, because I'm the only contributor."
 
-**Checked by running it:** company sign-in, sign-off, reassignment, photos, emails and the assistant, in the browser and at phone size.
+**Decision: overrode.** A branch protects other people's work, and there were no other people. With a team I would use branches and reviews.
+
+### 5. 3D in every component
+
+> **I asked:** "You may use Three.js for animation on each component, when the user is doing interactions."
+
+**The AI challenged this.** Every 3D canvas uses graphics power, browsers limit how many can run, and staff need tables they can read quickly. It proposed three scenes and light CSS motion elsewhere.
+
+**Decision: accepted the smaller version.** Two of the three scenes show real state: the claim type, and how far the claim has come.
+
+**Result:** [`b1a86b8`](../../../commit/b1a86b8). Testing found a mistake in the AI's own code: the car could get stuck at the first stop. It was fixed before the commit.
+
+### 6. Hosting and the database password
+
+> **I asked:** "Deploy now", and gave the AI the Neon connection.
+
+**The AI answered** with two limits. Vercel stops idle containers, which would also stop a Kafka consumer. And it would not send my database password to another service, even with my permission.
+
+**Decision: accepted.** The hosted demo runs without Kafka, while the local setup uses it. The AI wrote [`push-env.mjs`](../scripts/push-env.mjs), and I ran it myself.
+
+**What I would do differently:** put the password straight into `.env` and never into a chat.
+
+### 7. "Check it 100%"
+
+> **I asked:** "Can you check that? Make sure we fulfil 100% of the first requirements and don't miss anything."
+
+**What the check found:** the write-up said that claims keep working when Kafka is down, but nobody had tried it.
+
+**Decision: a claim in the document needs a test behind it.** Kafka was stopped, two claims were submitted, and Kafka was started again. Both claims were saved, and both notifications arrived about 9 seconds after the restart.
+
+### Changed while building
+
+The AI changed three of its own plans along the way:
+
+- **Managers** were limited to one market. They now see all six, because regional liability is the point of their overview.
+- **API types** were going to be generated. The generator did not support this TypeScript version, so they are written by hand.
+- **The officer's page** was going to refresh itself. That could swap the claim under a half-written decision, so officers see a "Show latest" message instead.
+
+## 16 December 2026
+
+### 8. Finishing the "Not built" list
+
+> **I asked:** "Photo upload, company sign-in and reassigning claims, the remaining requirements", and a chat button with RAG, an agentic workflow, an LLM gateway and evaluation. "One or two questions is enough, just to prove the concept."
+
+**The AI proposed** to build all of it except policy checks and payment. Those belong to systems that do not exist here, and a pretend version would prove nothing.
+
+**Decision: my scope**, with that one exception. I suggested Ollama because it is free. It also keeps claims data on the machine.
+
+**The AI's own choice, for me to defend:** photos are stored in PostgreSQL and not in object storage. Nothing extra has to run, and the cost is written in [solution.md](solution.md#decisions).
+
+**Mistakes found by testing its work:**
+
+| Mistake | Fix |
+| --- | --- |
+| Asking about somebody else's claim caused a server error | The assistant now says that the claim is not available |
+| The new email consumer replayed old Kafka events, and would have emailed people about past claims | It starts with new events only |
+| "What should I pick up next?" named the wrong claim, because the model compared dates badly | Code finds the oldest claim, and the model only words the answer |
+
+### 9. How much to test the AI assistant
+
+The AI was running 40 to 50 test questions, which took about 4 minutes each time.
+
+> **I asked:** "Does this part take time?" and then "Just one or two questions, please. 40 to 50 is not necessary, or is there a reason you made it like this?"
+
+**The AI explained** that these were automatic tests and not questions in the app. They had caught the model making up claim numbers, and answering "approve this claim" as if it could. On questions it had not seen before, an early version got only 6 of 10 right.
+
+**Decision: cut to 12.** The tests had already shown the real problems, and a proof of concept does not need more. The cost is that 12 questions are a smoke test and not proof of accuracy, and [the results](evals.md) say so.
+
+**What I take from it:** better instructions did not stop the made-up claim numbers. Code did. So code now decides what the model may look up, and checks every figure before an answer is shown.
+
+## What I learned about working with AI
+
+1. **Ask it to disagree.** "If I'm wrong, let me know" saved this journal from being left out.
+2. **Ask it to check its own claims.** Scenario 7 found an untested promise in a finished document.
+3. **Ask why.** Scenario 9 showed what the tests were for, and that they had already done their job.
+4. **Say when enough is enough.** It will keep improving things past the point that matters.

@@ -148,6 +148,19 @@ Vercel stops a container after 5 minutes without traffic, which would also stop 
 
 The demo accounts are part of this setup. Remove `classpath:db/demo` from `spring.flyway.locations` before using real data.
 
+## Time and shortcuts
+
+Going by the first prompt and the last commit of each day, the work took about two hours: one on 15 December for the platform, and 45 minutes on 16 December for photos, sign-off, company sign-in and the assistant.
+
+The shortcuts this led to:
+
+- **Few frontend tests.** They cover which actions staff are offered. The rest was checked by hand in the browser.
+- **API types written by hand**, so a change in the API can break the app without a warning while building.
+- **Demo users and one shared password** are part of the database setup.
+- **A small local AI model**, chosen because it is free. A stronger one would word answers better.
+
+With a second chance, I would generate the API types from the first day, and decide how far to test the assistant before building it.
+
 ## Not built
 
 In the order I would add them:

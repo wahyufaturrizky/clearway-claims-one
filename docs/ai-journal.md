@@ -36,7 +36,7 @@ The AI wrote most of the code. My part was to set the direction, approve or reje
 
 **Decision: accepted.** I said "Yes, start backend".
 
-**Result:** [`32a8e64`](../../../commit/32a8e64) holds the structure and design, before any application code.
+**Result:** [`32a8e64`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/32a8e64) holds the structure and design, before any application code.
 
 ### 2. ZardUI or Angular Material
 
@@ -70,7 +70,7 @@ The AI wrote most of the code. My part was to set the direction, approve or reje
 
 **Decision: accepted the smaller version.** Two of the three scenes show real state: the claim type, and how far the claim has come.
 
-**Result:** [`b1a86b8`](../../../commit/b1a86b8). Testing found a mistake in the AI's own code: the car could get stuck at the first stop. It was fixed before the commit.
+**Result:** [`b1a86b8`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/b1a86b8). Testing found a mistake in the AI's own code: the car could get stuck at the first stop. It was fixed before the commit.
 
 ### 6. Hosting and the database password
 

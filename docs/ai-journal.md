@@ -36,7 +36,7 @@ The AI wrote most of the code. My part was to set the direction, approve or reje
 
 **Decision: accepted.** I said "Yes, start backend".
 
-**Result:** [`32a8e64`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/32a8e64) holds the structure and design, before any application code.
+**Result:** [`f0e3677`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/f0e3677) holds the structure and design, before any application code.
 
 ### 2. ZardUI or Angular Material
 
@@ -70,7 +70,7 @@ The AI wrote most of the code. My part was to set the direction, approve or reje
 
 **Decision: accepted the smaller version.** Two of the three scenes show real state: the claim type, and how far the claim has come.
 
-**Result:** [`b1a86b8`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/b1a86b8). Testing found a mistake in the AI's own code: the car could get stuck at the first stop. It was fixed before the commit.
+**Result:** [`36c80e1`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/36c80e1). Testing found a mistake in the AI's own code: the car could get stuck at the first stop. It was fixed before the commit.
 
 ### 6. Hosting and the database password
 
@@ -145,20 +145,20 @@ Prompt times come from the Claude Code session log, and commit times from `git l
 
 | Entry | My prompt | What else the log shows | Commits |
 | --- | --- | --- | --- |
-| 1 | 15 Dec, 10:00:53 | Go-ahead at 10:03:47 | [`32a8e64`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/32a8e64) |
-| 2 | 15 Dec, 10:00:53 | Same prompt and go-ahead as entry 1 | [`b601f7e`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/b601f7e) |
-| 3 | 15 Dec, 10:03:47 | Applied from the first commit on | [`32a8e64`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/32a8e64) |
-| 4 | 15 Dec, 10:13:13 | Backend then committed straight to `main` | [`cc1504a`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/cc1504a), [`cd99c33`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/cd99c33), [`b9503c8`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/b9503c8), [`5ef9d51`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/5ef9d51), [`ce8d066`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/ce8d066) |
-| 5 | 15 Dec, 10:33:05 | AI objected at 10:33:38, found the stuck car at 10:37:38 | [`b1a86b8`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/b1a86b8) |
-| 6 | 15 Dec, 10:46:17 and 10:51:55 | AI declined to send the password at 10:45:52 and again at 10:50:19 | [`6695ee4`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/6695ee4), [`1e47b89`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/1e47b89), [`0fa1fdd`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/0fa1fdd) |
-| 7 | 15 Dec, 10:51:55 | Kafka outage tested at 10:52:51 | [`02d5373`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/02d5373) |
-| Changed while building | No prompt, the AI changed its own plan | Managers, API types, officer's page | [`5ef9d51`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/5ef9d51), [`b601f7e`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/b601f7e), [`d51bf9f`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/d51bf9f) |
-| 8 | 16 Dec, 09:19:52 | Server error found by a test at 09:30:34 | [`a4e1d9d`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/a4e1d9d), [`499d920`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/499d920) |
-| 9 | 16 Dec, 09:45:24 and 09:46:47 | 12-question run finished at 09:57:03 | [`a4e1d9d`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/a4e1d9d), [`665d788`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/665d788) |
+| 1 | 15 Dec, 10:00:53 | Go-ahead at 10:03:47 | [`f0e3677`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/f0e3677) |
+| 2 | 15 Dec, 10:00:53 | Same prompt and go-ahead as entry 1 | [`b4a6168`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/b4a6168) |
+| 3 | 15 Dec, 10:03:47 | Applied from the first commit on | [`f0e3677`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/f0e3677) |
+| 4 | 15 Dec, 10:13:13 | Backend then committed straight to `main` | [`2338c4e`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/2338c4e), [`cdae4c7`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/cdae4c7), [`3bdfa6b`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/3bdfa6b), [`5b5129c`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/5b5129c), [`5526eb0`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/5526eb0) |
+| 5 | 15 Dec, 10:33:05 | AI objected at 10:33:38, found the stuck car at 10:37:38 | [`36c80e1`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/36c80e1) |
+| 6 | 15 Dec, 10:46:17 and 10:51:55 | AI declined to send the password at 10:45:52 and again at 10:50:19 | [`24c2a95`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/24c2a95), [`0631cf3`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/0631cf3), [`72e1c64`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/72e1c64) |
+| 7 | 15 Dec, 10:51:55 | Kafka outage tested at 10:52:51 | [`f3c10e6`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/f3c10e6) |
+| Changed while building | No prompt, the AI changed its own plan | Managers, API types, officer's page | [`5b5129c`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/5b5129c), [`b4a6168`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/b4a6168), [`b04455a`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/b04455a) |
+| 8 | 16 Dec, 09:19:52 | Server error found by a test at 09:30:34 | [`17a9ef2`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/17a9ef2), [`93abbae`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/93abbae) |
+| 9 | 16 Dec, 09:45:24 and 09:46:47 | 12-question run finished at 09:57:03 | [`17a9ef2`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/17a9ef2), [`bb0ae79`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/bb0ae79) |
 
 **How to read the commits:** work was committed at milestones, not line by line. That is why groups of commits share one time, such as five at 10:20:02 on 15 December. They are split by topic and do not show the minutes spent on each.
 
-The journal itself was first written as tables during the work, and rewritten as scenarios in [`f4cec49`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/f4cec49). The earlier versions are in the history:
+The journal itself was first written as tables during the work, and rewritten as scenarios in [`3f8a7dd`](https://github.com/wahyufaturrizky/clearway-claims-one/commit/3f8a7dd). The earlier versions are in the history:
 
 ```bash
 git log -p --follow -- docs/ai-journal.md

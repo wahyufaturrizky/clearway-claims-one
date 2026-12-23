@@ -173,3 +173,23 @@ A later session, which starts with `d3cac752`, began on 16 December at 16:09:18.
 **What the AI found:** the write-up said every error uses the problem-details format. That was not true for `401` and `403`, which came back with an empty body. The generated API document also left out errors, roles and sign-in.
 
 **What it changed:** both refusals now use the same format as the rest, with a test. The exported contract has its own test, so it cannot fall behind the code. It is the same lesson as in entry 7: a claim in the document needs a test behind it.
+
+### After the second review
+
+A third session, which starts with `787a748f`, began on 23 December at 10:11:42.
+
+> **I asked:** "Got feedback from the user. Act on it like a senior principal engineer", with a list of seven points, and whether that feedback still makes sense.
+
+**What the AI did:** it checked each point against the code before changing anything.
+
+| Point | Result |
+| --- | --- |
+| Scaling decision | Added as [scaling.md](scaling.md). Writing it corrected our own claim that `notification` "only depends on events": it also reads email addresses from the user table. |
+| OpenAPI as YAML | Replaced the JSON file, because two copies could disagree. The test now writes the file, and compares it with the committed one. |
+| `ClaimFactory` | Not added. The tests call `new Claim(...)` once, in a helper. The reason is in [solution.md](solution.md#tests). |
+| Photo raises the version | Test added. The rule was written down but had no test, the same gap as in entry 7. |
+| Manager's list must not leak reserves | Test added, with a different meaning. Managers are supposed to see reserves, so it checks that claimants and officers of other markets do not. |
+| Comment on the outbox lock | Added in `OutboxRelay`. |
+| Assistant and other people's claims | Answered below. |
+
+**How I know the assistant does not leak other people's claims:** its tools run as the signed-in person, and the test `assistantHelpsWithoutAModelAndRespectsAccess` has a claimant ask for somebody else's claim by reference and checks that the answer is "No claim". This is separate from the `401` fix in the second session, which only changed the format of the error.

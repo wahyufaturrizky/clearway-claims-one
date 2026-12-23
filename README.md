@@ -229,6 +229,7 @@ npx vercel deploy --prod
 | [`services/backend`](services/backend/src/main/java/com/clearway/claims) | Spring Boot API: `claim`, `identity`, `notification`, `reporting`, `assistant`, `shared` |
 | [`apps/web`](apps/web/src/app) | Angular app for claimants and staff |
 | [`docs/solution.md`](docs/solution.md) | Assumptions, decisions with their costs, and next steps |
+| [`docs/scaling.md`](docs/scaling.md) | Limits of the single service, and when to split it |
 | [`docs/walkthrough.md`](docs/walkthrough.md) | The "Try this" steps with expected results, by hand or by script |
 | [`docs/api`](docs/api/README.md) | The API contract as an OpenAPI file, with error examples |
 | [`services/backend/src/test`](services/backend/src/test/java/com/clearway/claims) | Lifecycle, concurrent pick-up, duplicate events, access and liability tests |

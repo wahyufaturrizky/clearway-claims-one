@@ -7,7 +7,7 @@ The backend and both user journeys are built and run locally. See [Not built](#n
 | Question | Answer |
 | --- | --- |
 | Core entities | A claim, its claimant and officer, information requests, history and notifications. See [Entities](#entities). |
-| One service or more | One, split into modules. What drives it is that a claim, its history and its event must be saved together. |
+| One service or more | One, split into modules. What drives it is that a claim, its history and its event must be saved together. See [when that would change](scaling.md). |
 | Synchronous or event-driven | Anything a person waits for is a REST call. What follows from it, such as notifications, is an event. |
 | Two user types, one Angular app | One login and shell, then separate lazy-loaded routes for claimants and staff. Both use the same claim page, which shows each role its own actions. |
 | The contract, and who defines it | REST, defined by the backend and published as OpenAPI. Errors use the standard problem-details format. See [the contract and error examples](api/README.md). |
@@ -93,7 +93,7 @@ So the manager's cross-market view is a query and not an entity. `GET /api/repor
 
 | Decision | Why | Cost |
 | --- | --- | --- |
-| One backend service, split into modules | One team and one transactional core. Separate services would add network failures and deployment work without a scaling need. | Modules scale together. `notification` is the first candidate to extract, as it only depends on events. |
+| One backend service, split into modules | One team and one transactional core. Separate services would add network failures and deployment work without a scaling need. | Modules scale together. [The scaling decision](scaling.md) covers the limits, when to split, and why `notification` goes first. |
 | REST for commands and queries | The user needs an immediate answer: accepted, invalid, or already taken. | The caller waits for the database write. |
 | Kafka for what happens after a change | A notification failure must not fail a claim decision, and new consumers can be added without changing `claim`. | Notifications arrive slightly later. |
 | Transactional outbox | Saving a claim and publishing to Kafka cannot be one transaction. The outbox prevents lost events. | Events can be delivered twice, so consumers must be idempotent. |
@@ -165,8 +165,12 @@ The tests cover the places where a mistake would be costly:
 - photos, checked by content and visible only to people who can see the claim
 - one claim from several copies of the same submission
 - the exported API contract, which must match the code
+- reserves, which staff see in every market they cover and claimants never see
+- a new photo, which makes an officer's open screen outdated
 - the assistant: access by role, made-up figures and model failover
 - which actions staff are offered on screen
+
+There is no `ClaimFactory` or test builder. `new Claim(...)` appears twice in the code: once in `ClaimService.submit`, and once in a helper method in `ClaimTest` that every unit test uses. The API tests create claims through the API. A factory would add a class without removing any repetition. A second test class that needs claims would be the reason to move the helper into a shared builder.
 
 ## Hosting
 
@@ -181,6 +185,8 @@ The demo accounts are part of this setup. Remove `classpath:db/demo` from `sprin
 Going by the first prompt and the last commit of each day, the work took about two hours: one on 15 December for the platform, and 45 minutes on 16 December for photos, sign-off, company sign-in and the assistant.
 
 After the first review, a later session on 16 December added the exported API contract, the scripted walkthrough, the market and currency notes, and the references in the journal.
+
+After the second review, a session on 23 December added the scaling decision, moved the contract to YAML, and added tests for photos and reserves.
 
 The shortcuts this led to:
 

@@ -47,7 +47,9 @@ public class OutboxRelay {
     @Scheduled(fixedDelayString = "${app.messaging.relay-interval}")
     public void publishPending() {
         transaction.executeWithoutResult(status -> {
-            // One relay at a time across all instances keeps events for a claim in order.
+            // One relay at a time across all instances keeps events for a claim in order. The fixed ID works because
+            // PostgreSQL holds the lock, not the JVM: every instance asks the same database for the same number, the
+            // losers skip this run, and the lock ends with the transaction even if its instance crashes.
             boolean locked = jdbc.sql("SELECT pg_try_advisory_xact_lock(?)").param(LOCK_ID)
                     .query(Boolean.class).single();
             if (!locked) {

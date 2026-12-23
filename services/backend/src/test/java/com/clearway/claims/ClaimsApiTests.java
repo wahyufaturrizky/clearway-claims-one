@@ -6,6 +6,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
@@ -215,6 +216,48 @@ class ClaimsApiTests {
     }
 
     @Test
+    void aNewPhotoRaisesTheVersionSoADecisionWithoutItIsRefused() throws Exception {
+        String claimant = login("daniel.wong");
+        String officer = login("mei.tan");
+        String url = submit(claimant);
+        long seen = ok(officer, "POST", url + "/pick-up", "{\"version\":0}").get("version").asLong();
+
+        byte[] png = {(byte) 0x89, 'P', 'N', 'G', 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3};
+        Response added = upload(claimant, url, png);
+        assertThat(added.status()).isEqualTo(200);
+        assertThat(added.body().get("version").asLong()).isEqualTo(seen + 1);
+
+        String approve = "{\"version\":%d,\"amount\":100}";
+        assertThat(call(officer, "POST", url + "/approve", approve.formatted(seen)).status()).isEqualTo(409);
+        ok(officer, "POST", url + "/approve", approve.formatted(seen + 1));
+    }
+
+    /** Staff need the reserve to do their work, so a leak means that it reaches a claimant or another market. */
+    @Test
+    void reservesInTheCrossMarketListStayWithStaffWhoCoverThatMarket() throws Exception {
+        String claimant = login("somchai.p");
+        String officer = login("ploy.s");
+        String url = submit(claimant);
+        String id = url.substring(url.lastIndexOf('/') + 1);
+        ok(officer, "POST", url + "/pick-up", "{\"version\":0}");
+        ok(officer, "PUT", url + "/reserve", "{\"version\":1,\"amount\":654.32}");
+
+        JsonNode everyMarket = ok(login("grace.lim"), "GET", "/api/claims?size=100", null).get("items");
+        assertThat(everyMarket.valueStream().map(item -> item.get("market").asString()).distinct())
+                .hasSizeGreaterThan(1);
+        JsonNode managed = find(everyMarket, id);
+        assertThat(managed.get("reserveAmount").decimalValue()).isEqualByComparingTo("654.32");
+        assertThat(managed.get("currency").asString()).isEqualTo("THB");
+
+        assertThat(call(claimant, "GET", "/api/claims?size=100", null).status()).isEqualTo(403);
+        JsonNode own = ok(claimant, "GET", "/api/claims/mine", null);
+        assertThat(find(own, id).get("reserveAmount").isNull()).isTrue();
+        assertThat(own.toString()).doesNotContain("654.32");
+        assertThat(ok(login("mei.tan"), "GET", "/api/claims?market=TH&size=100", null).toString())
+                .doesNotContain(id).doesNotContain("654.32");
+    }
+
+    @Test
     void retriedSubmissionCreatesOneClaim() throws Exception {
         String token = login("priya.menon");
         String key = UUID.randomUUID().toString();
@@ -277,11 +320,14 @@ class ClaimsApiTests {
         assertThat(wrongRole.body().get("detail").asString()).isEqualTo("Your role does not allow this.");
     }
 
-    /** If this fails, the API changed. Export it again as described in docs/api/README.md. */
+    /** If this fails, the API changed. Copy the generated file as described in docs/api/README.md. */
     @Test
     void exportedContractMatchesTheCode() throws Exception {
-        JsonNode exported = json.readTree(Files.readString(Path.of("../../docs/api/openapi.json")));
-        assertThat(ok(null, "GET", "/v3/api-docs", null)).isEqualTo(exported);
+        var response = mvc.perform(request(HttpMethod.GET, "/v3/api-docs.yaml")).andReturn().getResponse();
+        assertThat(response.getStatus()).isEqualTo(200);
+        String generated = new String(response.getContentAsByteArray(), StandardCharsets.UTF_8);
+        Files.writeString(Path.of("target/claims-api.yml"), generated);
+        assertThat(Path.of("../../docs/api/claims-api.yml")).hasContent(generated);
     }
 
     private JsonNode ask(String token, String question) throws Exception {
@@ -293,6 +339,10 @@ class ClaimsApiTests {
         var response = mvc.perform(multipart(url + "/photos").file(new MockMultipartFile("file", "a.png", "image/png",
                 content)).header("Authorization", "Bearer " + token)).andReturn().getResponse();
         return new Response(response.getStatus(), json.readTree(response.getContentAsString()));
+    }
+
+    private static JsonNode find(JsonNode claims, String id) {
+        return claims.valueStream().filter(claim -> claim.get("id").asString().equals(id)).findFirst().orElseThrow();
     }
 
     private long notifications(UUID claimId) {

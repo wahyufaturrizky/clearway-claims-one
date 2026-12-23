@@ -1,11 +1,13 @@
 # API contract
 
-[`openapi.json`](openapi.json) is the full contract: 27 operations with their roles, request and response shapes, and possible errors. Open it in [Swagger Editor](https://editor.swagger.io), or run the app and go to http://localhost:8080/swagger-ui.html.
+[`claims-api.yml`](claims-api.yml) is the full contract: 27 operations with their roles, request and response shapes, and possible errors. Open it in [Swagger Editor](https://editor.swagger.io), or run the app and go to http://localhost:8080/swagger-ui.html.
 
-The backend owns the contract. The file is exported from the running code, and the test `exportedContractMatchesTheCode` fails if the two differ. After an API change, export it again:
+The backend owns the contract. The test `exportedContractMatchesTheCode` generates the file from the running code as `services/backend/target/claims-api.yml`, and fails if it differs from the one here. The checks on GitHub keep the generated file as the build artifact `claims-api`.
+
+After an API change, run the test. It fails and leaves the new file, so copy it here and commit it with the change:
 
 ```bash
-curl -s http://localhost:8080/v3/api-docs -o docs/api/openapi.json
+cp services/backend/target/claims-api.yml docs/api/claims-api.yml
 ```
 
 ## Errors

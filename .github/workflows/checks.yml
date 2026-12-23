@@ -23,6 +23,12 @@ jobs:
           cache: maven
       # Starts real PostgreSQL and Kafka containers.
       - run: ./mvnw -B test
+      # Kept even when the tests fail, because an outdated contract is one reason they do.
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: claims-api
+          path: services/backend/target/claims-api.yml
 
   web:
     runs-on: ubuntu-latest

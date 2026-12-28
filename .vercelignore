@@ -7,3 +7,5 @@ target
 dist
 .angular
 docs
+walkthrough-video
+*.zip

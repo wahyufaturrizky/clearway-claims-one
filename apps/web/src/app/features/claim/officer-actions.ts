@@ -156,6 +156,7 @@ export class OfficerActions {
   }
 
   protected submitLabel(task: Task): string {
+    if (task === 'approve' && this.needsManager()) return 'Send for sign-off';
     return { reserve: 'Save reserve', ask: 'Send question', approve: 'Approve claim', reject: 'Reject claim', settle: 'Mark as settled', signOff: 'Sign off', sendBack: 'Send back', assign: 'Assign claim' }[task];
   }
 

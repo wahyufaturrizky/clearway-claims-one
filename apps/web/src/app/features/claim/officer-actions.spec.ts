@@ -6,13 +6,27 @@ import { Auth } from '../../core/auth';
 import { ClaimDetail, ClaimStatus, Role } from '../../core/models';
 import { OfficerActions } from './officer-actions';
 
-function buttons(status: ClaimStatus, officerId: string | null, role: Role = 'OFFICER'): string[] {
-  TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), { provide: Auth, useValue: { user: signal({ id: 'me', role }) } }] });
+function render(status: ClaimStatus, officerId: string | null, role: Role, approvalLimit: number | null = null) {
+  TestBed.configureTestingModule({ providers: [provideHttpClient(), provideHttpClientTesting(), { provide: Auth, useValue: { user: signal({ id: 'me', role, approvalLimit }) } }] });
   const fixture = TestBed.createComponent(OfficerActions);
   const summary = { id: '1', status, officerId, officerName: 'Mei Tan', currency: 'SGD', claimedAmount: 100, reserveAmount: null };
   fixture.componentRef.setInput('claim', { summary, version: 1 } as ClaimDetail);
   fixture.detectChanges();
+  return fixture;
+}
+
+function buttons(status: ClaimStatus, officerId: string | null, role: Role = 'OFFICER'): string[] {
+  const fixture = render(status, officerId, role);
   return [...(fixture.nativeElement as HTMLElement).querySelectorAll('button')].map((b) => b.textContent!.trim());
+}
+
+/** The claimed amount is 100, and the form starts with it. */
+function approveLabel(approvalLimit: number): string {
+  const page = render('UNDER_REVIEW', 'me', 'OFFICER', approvalLimit);
+  const button = (selector: string, text = '') => [...page.nativeElement.querySelectorAll(selector)].find((b) => b.textContent.includes(text));
+  button('.tasks button', 'Approve').click();
+  page.detectChanges();
+  return button('form button').textContent.trim();
 }
 
 describe('OfficerActions', () => {
@@ -21,6 +35,11 @@ describe('OfficerActions', () => {
   });
   it('offers every decision on a claim under review', () => {
     expect(buttons('UNDER_REVIEW', 'me')).toEqual(['Set reserve', 'Ask claimant', 'Approve', 'Reject']);
+  });
+  it('says an approval above the limit goes to a manager', () => {
+    expect(approveLabel(100)).toBe('Approve claim');
+    TestBed.resetTestingModule();
+    expect(approveLabel(99)).toBe('Send for sign-off');
   });
   it('offers no decision while waiting for the claimant', () => {
     expect(buttons('INFO_REQUESTED', 'me')).toEqual(['Set reserve']);

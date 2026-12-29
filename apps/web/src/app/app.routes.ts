@@ -12,6 +12,7 @@ export const routes: Routes = [
     children: [
       { path: 'my-claims', canActivate: [allow('CLAIMANT')], loadChildren: () => import('./features/claimant/claimant.routes') },
       { path: 'staff', canActivate: [allow('OFFICER', 'MANAGER')], loadChildren: () => import('./features/staff/staff.routes') },
+      { path: 'profile', title: 'Profile details · Clearway', loadComponent: () => import('./features/profile/profile').then((m) => m.Profile) },
       { path: '', pathMatch: 'full', canActivate: [() => inject(Router).parseUrl(inject(Auth).home())], children: [] },
     ],
   },

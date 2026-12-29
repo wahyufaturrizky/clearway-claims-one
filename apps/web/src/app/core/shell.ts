@@ -43,10 +43,11 @@ import { AppNotification, MARKETS } from './models';
             </button>
           } @empty { <p class="none">No notifications yet.</p> }
         </mat-menu>
-        <div class="who">
+        <a class="who" routerLink="/profile" [attr.aria-label]="(user()?.name ?? '') + ' ' + place() + ', profile details'">
           <strong>{{ user()?.name }}</strong>
           <span>{{ place() }}</span>
-        </div>
+          <app-icon name="person" />
+        </a>
         <button class="round" type="button" (click)="auth.logout()" aria-label="Sign out"><app-icon name="logout" /></button>
       </div>
     </header>
@@ -70,13 +71,15 @@ import { AppNotification, MARKETS } from './models';
     .round { position: relative; display: grid; place-items: center; width: 42px; height: 42px; border: 0; border-radius: 50%; background: #ffffff14; color: #fff; cursor: pointer; }
     .round:hover { background: #ffffff29; }
     .badge { position: absolute; top: -3px; right: -3px; min-width: 20px; padding: 0 5px; border-radius: 99px; background: var(--signal); color: var(--road-deep); font: 700 0.75rem/20px 'Figtree Variable'; }
-    .who { display: grid; padding: 0 6px; line-height: 1.25; font-size: 0.9rem; text-align: right; }
+    .who { display: grid; padding: 4px 6px; border-radius: 8px; color: #fff; line-height: 1.25; font-size: 0.9rem; text-align: right; text-decoration: none; }
+    .who:hover { background: #ffffff14; }
+    .who app-icon { display: none; }
     .who span { color: #b9d0d5; font-size: 0.8rem; }
     .note { display: grid; padding: 8px 0 8px 14px; line-height: 1.35; white-space: normal; border-left: 3px solid transparent; }
     .note.unread { border-left-color: var(--signal); }
     .note span, .note small { color: var(--muted); }
     .none { padding: 16px 20px; color: var(--muted); }
-    @media (max-width: 640px) { footer { justify-content: flex-start; min-height: 88px; padding: 0 88px 0 16px; } .who { display: none; } .bar { padding: 0 16px; gap: 8px; } nav { margin-left: 4px; } nav a { padding: 0 8px; } .brand { font-size: 0; gap: 0; } }
+    @media (max-width: 640px) { footer { justify-content: flex-start; min-height: 88px; padding: 0 88px 0 16px; } .who { place-items: center; width: 42px; height: 42px; padding: 0; border-radius: 50%; background: #ffffff14; } .who strong, .who span { display: none; } .who app-icon { display: inline-flex; } .bar { padding: 0 16px; gap: 4px; } nav { margin-left: 4px; } nav a { padding: 0 6px; } .brand { font-size: 0; gap: 0; } }
   `,
 })
 export class Shell {
